@@ -1,6 +1,6 @@
 {
-  "name": "헬로! 아파트",
-  "short_name": "헬로! 아파트",
+  "name": "헬로! 내집마련",
+  "short_name": "헬로! 내집마련",
   "description": "내 돈으로 어디까지 갈 수 있나 — 첫 집·갈아타기 계산기",
   "start_url": "/",
   "display": "standalone",

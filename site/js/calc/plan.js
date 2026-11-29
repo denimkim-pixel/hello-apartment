@@ -65,3 +65,19 @@ export function affordable(s) {
 
   return { kind: 'afford', cash, maxPrice, buy, loan, target, warnings };
 }
+
+/** 갈아타기: 모자라지 않게 살 수 있는 최대 매수가 */
+export function tradeUpMax(s) {
+  let lo = 0, hi = 40 * EOK;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (tradeUp({ ...s, buyPrice: mid }).gap >= 0) lo = mid; else hi = mid;
+  }
+  return Math.floor(lo / 1_000_000) * 1_000_000;
+}
+
+/** 특정 집값 기준 남는/모자란 돈 */
+export function gapFor(mode, s, price, area) {
+  if (mode === 'tradeup') return tradeUp({ ...s, buyPrice: price, area }).gap;
+  return affordable({ ...s, targetPrice: price, area }).target.gap;
+}
