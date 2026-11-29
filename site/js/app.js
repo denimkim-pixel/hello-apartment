@@ -1,15 +1,16 @@
 // 헬로! 내집마련 — 상태·화면 전환·저장
 import { FLOWS } from './screens/steps.js';
-import { renderStart } from './screens/start.js';
 import { renderForm } from './screens/form.js';
 import { renderResult } from './screens/result.js';
 import { renderCart, CART_MAX } from './screens/cart.js';
 import { renderRoom } from './screens/room.js';
 import { renderSave, BUDGET_DEFAULT } from './screens/save.js';
+import { renderOnboard, renderPrologue, renderRewind, PROFILE_DEFAULT } from './screens/onboard.js';
+import { renderJourney, projection } from './screens/journey.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
 import { COMPLEXES } from './data/sample.js';
 import { tradeUp, affordable, tradeUpMax, gapFor } from './calc/plan.js';
-import { EOK } from './rules-2026.js';
+import { EOK, MAN } from './rules-2026.js';
 
 const KEY = 'hello-apartment:v1';
 const root = document.getElementById('app');
@@ -17,13 +18,16 @@ const root = document.getElementById('app');
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, budget: state.budget, size: state.size, mode: state.mode }));
+    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, budget: state.budget, size: state.size, mode: state.mode }));
   } catch { /* 저장 불가 환경 */ }
 };
 
 const stored = load();
 const state = {
-  screen: 'start',          // start | form | result | compare | map | gu | complex
+  screen: stored.profile ? 'journey' : 'onboard',
+  profile: stored.profile || null,
+  draft: { ...PROFILE_DEFAULT }, obStep: 0,
+  seen: stored.seen || {},     // 퀘스트용 방문 기록
   mode: stored.mode || null, // afford | tradeup
   step: 0,
   saved: stored.values || {},
@@ -59,16 +63,65 @@ let tapAt = 0;
 document.addEventListener('pointerdown', () => { tapAt = Date.now(); }, true);
 let fidN = Date.now();
 
+// 퀘스트 체크
+function flags() {
+  const f = { ...state.seen };
+  const mine = state.cart.filter(x => x.id !== 'dream').length;
+  f.cart1 = mine >= 1;
+  f.cart2 = mine >= 2;
+  f.deco = Object.values(state.rooms).some(l => l.length > 0);
+  f.belt = Object.values(state.plan.on || {}).some(Boolean);
+  f.gu3 = (state.seen.gus || []).length >= 3;
+  return f;
+}
+const mark = k => { if (!state.seen[k]) { state.seen[k] = true; save(); } };
+const proj = () => projection(state.profile || state.draft, FLOWS.afford.defaults);
+
+function startGame() {
+  const p = state.profile;
+  const m = p.mode;
+  state.mode = m;
+  state.saved[m] = { ...(state.saved[m] || {}), income: p.income,
+    ...(m === 'afford' ? { cash: p.wallet, firstHome: true, targetPrice: p.dream.price, area: p.dream.area } : {}) };
+  state.cart = state.cart.filter(x => x.id !== 'dream');
+  state.cart.unshift({ id: 'dream', name: '꿈의 집', price: p.dream.price, area: p.dream.area, cmp: true });
+  state.cartSel = 'dream';
+  const spend = Object.values(state.plan.spend).reduce((a, b) => a + b, 0) * MAN;
+  state.plan = { ...state.plan, income: p.monthlySave + spend };
+  state.budget = affordable({ ...FLOWS.afford.defaults, cash: p.wallet, income: p.income, firstHome: m === 'afford' }).maxPrice;
+  state.budgetFrom = 'calc';
+  save();
+}
+
+let resetArmed = false;
 const nav = {
+  // 게임 시작·여정
+  setProfile(patch, silent) { state.draft = { ...state.draft, ...patch }; if (!silent) render(false); },
+  onboardStep(i) { state.obStep = Math.max(0, i); render(); },
+  prologue() { if (!state.profile) state.profile = { ...state.draft }; save(); state.screen = 'prologue'; render(); },
+  rewind() { state.screen = 'rewind'; render(); },
+  startGame() { startGame(); state.screen = 'journey'; render(); },
+  journey() { state.screen = state.profile ? 'journey' : 'onboard'; render(); },
+  go(t) {
+    if (t === 'map') nav.openMap(false);
+    else if (t === 'cart') nav.openCart();
+    else if (t === 'save') nav.openSave();
+    else if (t === 'calc') nav.start(state.profile.mode);
+  },
+  resetProfile() {
+    if (!resetArmed) { resetArmed = true; document.querySelector('[data-act="reset"]').textContent = '한 번 더 누르면 초기화'; return; }
+    resetArmed = false;
+    state.draft = { ...(state.profile || PROFILE_DEFAULT) }; state.profile = null; state.obStep = 0; state.screen = 'onboard'; save(); render();
+  },
   lastTap: () => Date.now() - tapAt < 1000,
   get budgetSource() { return SOURCE[state.budgetFrom || 'calc'](); },
-  home() { state.screen = 'start'; render(); },
+  home() { nav.journey(); },
   start(mode) { state.mode = mode; state.step = 0; state.screen = 'form'; save(); render(); },
   set(k, v) { state.saved[state.mode] = { ...(state.saved[state.mode] || {}), [k]: v }; save(); },
   back() { if (state.step === 0) nav.home(); else { state.step--; render(); } },
   next() {
     if (state.step < FLOWS[state.mode].steps.length - 1) { state.step++; render(); }
-    else { state.screen = 'result'; render(); }
+    else { state.screen = 'result'; mark('calc'); render(); }
   },
   edit() { if (!state.mode) state.mode = 'afford'; state.step = 0; state.screen = 'form'; render(); },
   result() { if (!state.mode) return nav.edit(); state.screen = 'result'; render(); },
@@ -94,11 +147,11 @@ const nav = {
     if (!it.cmp && state.cart.filter(x => x.cmp).length >= 4) { render(false); return; }
     it.cmp = !it.cmp; save(); render(false);
   },
-  cartTab(t) { state.cartTab = t; render(false); },
+  cartTab(t) { state.cartTab = t; if (t === 'cmp') mark('cmp'); render(false); },
 
   // 모으기
   openSave() { state.screen = 'save'; render(); },
-  setPlan(patch) { state.plan = { ...state.plan, ...patch }; save(); render(false); },
+  setPlan(patch) { state.plan = { ...state.plan, ...patch }; mark('budget'); save(); render(false); },
 
   // 집 꾸미기
   openRoom(id) { state.roomId = id; state.roomSel = null; state.screen = 'room'; render(); },
@@ -120,8 +173,8 @@ const nav = {
     if (fromCalc || !state.budget) { state.budget = budgetFromCalc(); state.budgetFrom = 'calc'; }
     state.screen = 'map'; save(); render();
   },
-  openGu(gu) { state.gu = gu; state.screen = 'gu'; render(); },
-  openComplex(id) { state.complexId = id; state.screen = 'complex'; render(); },
+  openGu(gu) { state.gu = gu; const g = new Set(state.seen.gus || []); g.add(gu); state.seen.gus = [...g]; save(); state.screen = 'gu'; render(); },
+  openComplex(id) { state.complexId = id; mark('cx'); state.screen = 'complex'; render(); },
   setBudget(b) { state.budget = b; state.budgetFrom = 'manual'; save(); render(); },
   setSize(s) { state.size = s; save(); render(); },
   toggleFilter(k) { state.filters[k] = !state.filters[k]; render(); },
@@ -129,10 +182,14 @@ const nav = {
 
 function render(top = true) {
   const y = window.scrollY;
+  document.body.dataset.screen = state.screen;
   const s = { mode: state.mode, step: state.step, values: state.mode ? values() : null };
   const ex = { budget: state.budget, size: state.size, gu: state.gu, filters: state.filters, inCart };
   switch (state.screen) {
-    case 'start': renderStart(root, nav); break;
+    case 'onboard': renderOnboard(root, { step: state.obStep, p: state.draft }, nav); break;
+    case 'prologue': renderPrologue(root, { p: state.profile, proj: proj() }, nav); break;
+    case 'rewind': renderRewind(root, { p: state.profile, proj: proj() }, nav); break;
+    case 'journey': renderJourney(root, { p: state.profile, proj: proj(), flags: flags() }, nav); break;
     case 'form': renderForm(root, s, nav); break;
     case 'result': renderResult(root, s, compute(), nav); break;
     case 'cart': renderCart(root, { mode: calcMode(), values: values(), cart: state.cart, sel: state.cartSel, tab: state.cartTab }, nav); break;

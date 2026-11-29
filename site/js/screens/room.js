@@ -166,3 +166,14 @@ export function renderRoom(root, { item, items, selId, size }, nav) {
   act('apply', () => nav.roomApply(total));
   act('cart', () => nav.openCart());
 }
+
+// 프롤로그용: 미리 꾸며진 집
+const PRESET = {
+  59: [['rug', 1, 1], ['sofa', 1, 0], ['tv', 1, 3], ['plant', 4, 0], ['table', 5, 1], ['fridge', 7, 0], ['bed', 9, 1], ['lamp', 8, 0], ['desk', 0, 6]],
+  84: [['rug', 1, 1], ['sofa', 1, 0], ['tv', 1, 4], ['plant', 5, 0], ['lamp', 0, 0], ['table', 7, 2], ['fridge', 9, 0], ['bed', 12, 1], ['closet', 14, 0], ['desk', 0, 7], ['chair', 4, 3], ['shelf', 5, 6]],
+};
+export function sceneSVG(area) {
+  const key = area >= 84 ? 84 : 59;
+  const items = PRESET[key].map(([kind, x, y], i) => ({ kind, x, y, rot: 0, fid: 'p' + i }));
+  return stage(PLANS[key], items, null);
+}

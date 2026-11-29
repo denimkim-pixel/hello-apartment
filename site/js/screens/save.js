@@ -5,7 +5,7 @@ import { itemCalc } from './cart.js';
 import { popSound } from '../sfx.js';
 
 export const BUDGET_DEFAULT = {
-  income: 400 * MAN, returnPct: 3, growthPct: 2,
+  income: 400 * MAN, returnPct: 3, growthPct: 2, raisePct: 3,
   spend: { home: 70, food: 80, move: 25, ins: 20, sub: 5, fun: 50, etc: 30 },
   on: {},
 };
@@ -27,13 +27,14 @@ const BELT = [
 ].map(([id, emoji, title, desc, fn]) => ({ id, emoji, title, desc, fn }));
 
 // 목표까지 몇 개월? 모자란 돈은 집값 상승만큼 늘고, 저축은 수익률만큼 불어남
-export function monthsTo(shortage, monthly, price, returnPct, growthPct, cashShare = 1) {
+export function monthsTo(shortage, monthly, price, returnPct, growthPct, cashShare = 1, raisePct = 3) {
   if (shortage <= 0) return 0;
   if (monthly <= 0) return Infinity;
   const r = returnPct / 100 / 12, g = Math.pow(1 + growthPct / 100, 1 / 12) - 1;
   let saved = 0, target = shortage, p = price;
   for (let m = 1; m <= 600; m++) {
-    saved = saved * (1 + r) + monthly;
+    const add = monthly * Math.pow(1 + raisePct / 100, Math.floor((m - 1) / 12)); // 해마다 저축도 연봉만큼 늘어남
+    saved = saved * (1 + r) + add;
     const np = p * (1 + g); target += (np - p) * cashShare; p = np; // 오른 집값 중 대출로 못 메우는 몫만
     if (saved >= target) return m;
   }
@@ -64,8 +65,8 @@ export function renderSave(root, { mode, values, item, b }, nav) {
   const monthly = base + beltSave;
   const rate = b.income > 0 ? monthly / b.income : 0;
   const share = c ? Math.max(0, 1 - c.loan.amount / c.price) : 1;
-  const mBase = c ? monthsTo(shortage, base, c.price, b.returnPct, b.growthPct, share) : Infinity;
-  const mNow = c ? monthsTo(shortage, monthly, c.price, b.returnPct, b.growthPct, share) : Infinity;
+  const mBase = c ? monthsTo(shortage, base, c.price, b.returnPct, b.growthPct, share, b.raisePct ?? 3) : Infinity;
+  const mNow = c ? monthsTo(shortage, monthly, c.price, b.returnPct, b.growthPct, share, b.raisePct ?? 3) : Infinity;
   const gained = mBase !== Infinity && mNow !== Infinity ? mBase - mNow : null;
 
   const target = c ? `
@@ -105,6 +106,7 @@ export function renderSave(root, { mode, values, item, b }, nav) {
       </div>
       <div class="card"><h3>⚙️ 가정</h3>
         <label class="srow"><span>모은 돈 굴리는 수익률 (연)</span><div class="num"><input type="number" step="0.5" min="0" data-ret value="${b.returnPct}"><em>%</em></div></label>
+        <label class="srow"><span>연봉·저축 상승률 (연)</span><div class="num"><input type="number" step="0.5" min="0" data-rai value="${b.raisePct ?? 3}"><em>%</em></div></label>
         <label class="srow"><span>목표 집값 상승률 (연)</span><div class="num"><input type="number" step="0.5" min="-5" data-gro value="${b.growthPct}"><em>%</em></div></label>
         <p class="note">집값이 오르면 목표도 같이 멀어져요. 미래 집값은 아무도 몰라서 0%, 2%, 5%로 바꿔 보는 걸 추천해요.</p>
       </div>
@@ -115,6 +117,7 @@ export function renderSave(root, { mode, values, item, b }, nav) {
   num('[data-inc]', v => nav.setPlan({ income: v * MAN }));
   num('[data-ret]', v => nav.setPlan({ returnPct: v }));
   num('[data-gro]', v => nav.setPlan({ growthPct: v }));
+  num('[data-rai]', v => nav.setPlan({ raisePct: v }));
   root.querySelectorAll('[data-ch]').forEach(el => (el.onclick = () => { if (!b.on[el.dataset.ch]) popSound(); nav.setPlan({ on: { ...b.on, [el.dataset.ch]: !b.on[el.dataset.ch] } }); }));
   root.querySelector('[data-act="shop"]')?.addEventListener('click', () => nav.openMap(false));
 }

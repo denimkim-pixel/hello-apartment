@@ -325,3 +325,72 @@ svg.belt { width: 100%; height: auto; margin-top: 10px; }
 .srow .num em { min-width: 1.5em; }
 .srow.big > span { color: var(--text); font-weight: 700; }
 .srow.tot { border-bottom: 0; font-weight: 700; } .srow.tot b { font-family: var(--mono); }
+
+/* 게임 시작 */
+body[data-screen=onboard] .top .icon-btn, body[data-screen=prologue] .top, body[data-screen=rewind] .top { display: none; }
+.pick3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.who { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 4px; border-radius: 18px; background: var(--card); border: 2px solid var(--line2); }
+.who b { font-size: 17px; } .who small { color: var(--muted); font-size: 12px; }
+.who.on, .choice.on { border-color: var(--yellow); background: #2A2F3A; }
+.who .cast { background: radial-gradient(#E3F4FF, #CDEBD9); border-radius: 50%; }
+
+.prologue { padding-top: 4px; }
+.pro-tag { text-align: center; font-family: var(--mono); letter-spacing: 4px; color: var(--yellow); margin: 0 0 8px; }
+.pro-stage { position: relative; border-radius: 22px; overflow: hidden; padding: 12px 6px 30px; cursor: pointer;
+  background: radial-gradient(120% 100% at 50% 0%, #FFF6DA 0%, #E3F4FF 55%, #CDEBD9 100%); animation: glow 3s ease-in-out infinite alternate; }
+@keyframes glow { to { filter: brightness(1.06) saturate(1.1); } }
+.pro-cast { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); animation: hop 1.2s ease-in-out infinite; }
+@keyframes hop { 50% { transform: translate(-50%, -6px); } }
+.confetti i { position: absolute; top: -10px; left: var(--x); width: 7px; height: 11px; background: var(--c); border-radius: 2px; animation: fall 3.2s linear var(--d) infinite; }
+@keyframes fall { to { transform: translateY(360px) rotate(540deg); } }
+.dialog { position: relative; margin-top: 14px; padding: 18px 18px 22px; min-height: 92px; border-radius: 18px; background: #FFFDF6; color: #1A1817; border: 3px solid var(--yellow); font-size: 19px; font-weight: 600; cursor: pointer; }
+.dialog p { margin: 0; }
+.dialog .tap { position: absolute; right: 14px; bottom: 6px; font-size: 13px; color: #C9A23A; animation: blink 1s steps(2) infinite; }
+.go { width: 100%; margin-top: 14px; padding: 16px; border-radius: 16px; font-size: 18px; font-weight: 700; }
+.hidden { visibility: hidden; }
+
+.rewind { min-height: 80dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  background: repeating-linear-gradient(0deg, #ffffff08 0 2px, transparent 2px 4px); animation: jitter .12s steps(2) infinite; }
+@keyframes jitter { 50% { transform: translateX(1px); } }
+.vhs { font-family: var(--mono); font-size: 22px; color: var(--text); letter-spacing: 3px; text-shadow: 2px 0 #FF9B7A, -2px 0 #8FD3B0; }
+.rw-year { font-family: var(--mono); font-size: 56px; font-weight: 600; margin: 14px 0 0; color: var(--yellow); }
+.rw-sub { color: var(--muted); }
+.rw-wallet { opacity: 0; transform: translateY(10px); transition: .5s; margin-top: 20px; padding: 16px 24px; border-radius: 18px; background: var(--card); border: 2px solid var(--line2); display: flex; flex-direction: column; }
+.rw-wallet.show { opacity: 1; transform: none; }
+.rw-wallet b { font-family: var(--mono); font-size: 36px; color: var(--good); }
+.rw-wallet small { color: var(--sub); }
+
+/* 여정 */
+.hud { position: sticky; top: 66px; z-index: 3; }
+.hud-top { display: flex; align-items: center; gap: 8px; }
+.hud-top b { flex: 1; font-size: 16px; }
+.lv { font-family: var(--mono); background: var(--purple); color: var(--bg); border-radius: 8px; padding: 2px 8px; font-weight: 700; }
+.gauge { position: relative; height: 26px; border-radius: 13px; background: var(--card2); overflow: hidden; margin: 10px 0 6px; border: 2px solid var(--line2); }
+.gauge i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8FD3B0, #FFE58A); border-radius: 13px; transition: width .6s; }
+.gauge span { position: relative; display: block; text-align: center; font-size: 13.5px; font-weight: 700; line-height: 22px; color: var(--text); text-shadow: 0 1px 2px #0008; }
+.hud-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--sub); }
+.hud-row b { font-family: var(--mono); color: var(--text); }
+.hud-dday { margin-top: 6px; font-size: 15px; }
+.hud-dday b { color: var(--yellow); }
+.path { position: relative; padding: 8px 0; }
+.path::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 4px dotted var(--line2); }
+.node { position: relative; display: flex; align-items: flex-start; gap: 10px; margin: 14px 0; }
+.node.r { flex-direction: row-reverse; }
+.bubble { flex: none; width: 64px; height: 64px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 24px; background: var(--card2); border: 3px solid var(--line2); z-index: 1; }
+.bubble small { font-size: 11px; font-family: var(--mono); color: var(--muted); }
+.node.done .bubble { background: var(--gold); border-color: #fff8; } .node.done .bubble small { color: var(--bg); }
+.node.now .bubble { background: var(--yellow); border-color: #fff; box-shadow: 0 0 0 6px #FFE58A33; animation: pulse 1.6s infinite; } .node.now .bubble small { color: var(--bg); }
+@keyframes pulse { 50% { box-shadow: 0 0 0 12px #FFE58A11; } }
+.node.lock { opacity: .55; }
+.ncard { position: relative; flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; z-index: 1; }
+.node.now .ncard { border: 2px solid var(--yellow); }
+.ncard b { font-size: 17px; } .ncard p { margin: 2px 0 0; font-size: 14px; color: var(--sub); }
+.ncard .clear { color: var(--gold); font-family: var(--mono); font-weight: 700; }
+.ncard .soon { color: var(--purple); }
+.quests { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.quests li { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 14.5px; }
+.quests li.ok span { color: var(--muted); text-decoration: line-through; }
+.quests button { flex: none; background: var(--yellow); color: var(--bg); border: 0; border-radius: 10px; padding: 7px 10px; font-weight: 700; font-size: 13px; }
+.me { position: absolute; right: 6px; top: -38px; }
+.node.r .me { right: auto; left: 6px; }
+.go.ready { animation: pulse 1.6s infinite; }
