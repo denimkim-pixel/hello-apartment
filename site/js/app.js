@@ -113,6 +113,7 @@ const nav = {
   rewind() { state.screen = 'rewind'; render(); },
   startGame() { startGame(); state.screen = 'journey'; render(); },
   journey() { state.screen = state.profile ? 'journey' : 'onboard'; render(); },
+  openStage(i) { state.openStage = state.openStage === i ? null : i; render(false); },
   go(t) {
     if (t === 'map') nav.openMap(false);
     else if (t === 'cart') nav.openCart();
@@ -221,7 +222,7 @@ function render(top = true) {
     case 'onboard': renderOnboard(root, { step: state.obStep, p: state.draft }, nav); break;
     case 'prologue': renderPrologue(root, { p: state.profile, lad: ladder() }, nav); break;
     case 'rewind': renderRewind(root, { p: state.profile, lad: ladder() }, nav); break;
-    case 'journey': { const lad = ladder(); renderJourney(root, { p: state.profile, proj: proj(lad.rungs[0]), lad, flags: flags() }, nav); break; }
+    case 'journey': { const lad = ladder(); renderJourney(root, { p: state.profile, proj: proj(lad.rungs[0]), lad, flags: flags(), open: state.openStage }, nav); break; }
     case 'form': renderForm(root, s, nav); break;
     case 'result': renderResult(root, s, compute(), nav); break;
     case 'cart': renderCart(root, { mode: calcMode(), values: values(), cart: state.cart, sel: state.cartSel, tab: state.cartTab }, nav); break;

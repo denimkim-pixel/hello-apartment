@@ -448,3 +448,9 @@ main { padding-bottom: 90px; }
 .toast.pop { animation: pop .35s ease-out; }
 @keyframes pop { from { transform: translateY(-20px) scale(.95); opacity: 0; } to { transform: none; opacity: 1; } }
 [hidden] { display: none !important; }
+.node { cursor: pointer; }
+.node.lock.open { opacity: 1; }
+.node.open .ncard { border: 2px solid var(--purple); }
+.ncard .peek { color: var(--muted); font-size: 13px; }
+.ncard .early { color: var(--purple); font-size: 13px; }
+.ncard .clear small { font-family: inherit; font-weight: 400; color: var(--muted); font-size: 12px; }

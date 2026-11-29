@@ -44,7 +44,7 @@ export function stageState(flags) {
   return { done, current };
 }
 
-export function renderJourney(root, { p, proj, lad, flags }, nav) {
+export function renderJourney(root, { p, proj, lad, flags, open }, nav) {
   const { done, current } = stageState(flags);
   const h = HOUSEHOLD[p.who];
   const y = yearOf(proj.months);
@@ -59,11 +59,13 @@ export function renderJourney(root, { p, proj, lad, flags }, nav) {
     const state = done[i] ? 'done' : i === current ? 'now' : i < current ? 'done' : 'lock';
     const qs = s.quests.map(([k, label, go]) => `<li class="${flags[k] ? 'ok' : ''}"><span>${flags[k] ? '✅' : '⬜'} ${label}</span>
       ${flags[k] ? '' : `<button data-go="${go}">하러 가기</button>`}</li>`).join('');
-    return `<div class="node ${state} ${i % 2 ? 'r' : 'l'}">
+    return `<div class="node ${state} ${i % 2 ? 'r' : 'l'} ${i === open ? 'open' : ''}" data-stage="${i}">
       <div class="bubble">${state === 'done' ? '⭐' : state === 'lock' ? '🔒' : s.emoji}<small>Lv.${s.n}</small></div>
       <div class="ncard">
         <b>${s.title}</b><p>${s.story}</p>
-        ${s.soon ? '<p class="soon">🚧 곧 열려요</p>' : state === 'now' ? `<ul class="quests">${qs}</ul>${state === 'now' ? `<div class="me">${cast(p.who, { happy: false, w: 84 })}</div>` : ''}` : state === 'done' ? '<p class="clear">CLEAR!</p>' : ''}
+        ${s.soon ? '<p class="soon">🚧 곧 열려요</p>'
+          : (state === 'now' || i === open) ? `${state === 'lock' ? '<p class="early">순서보다 먼저 해도 괜찮아요</p>' : ''}${state === 'done' ? '<p class="clear">CLEAR!</p>' : ''}<ul class="quests">${qs}</ul>${state === 'now' ? `<div class="me">${cast(p.who, { happy: false, w: 84 })}</div>` : ''}`
+          : state === 'done' ? '<p class="clear">CLEAR! <small>눌러서 다시 보기</small></p>' : '<p class="peek">눌러서 미리 보기 ›</p>'}
       </div></div>`;
   }).join('');
 
@@ -82,7 +84,8 @@ export function renderJourney(root, { p, proj, lad, flags }, nav) {
       <p class="fine">숫자는 기초 정보로 계산한 대략값이에요 · Lv.2에서 정밀 계산 <button class="link" data-act="reset">처음부터 다시</button></p>
     </section>`;
 
-  root.querySelectorAll('[data-go]').forEach(b => (b.onclick = () => nav.go(b.dataset.go)));
+  root.querySelectorAll('[data-go]').forEach(b => (b.onclick = e => { e.stopPropagation(); nav.go(b.dataset.go); }));
+  root.querySelectorAll('[data-stage]').forEach(n => (n.onclick = () => nav.openStage(+n.dataset.stage)));
   root.querySelector('[data-act="replay"]').onclick = () => nav.prologue();
   root.querySelector('[data-act="reset"]').onclick = () => nav.resetProfile();
 }
