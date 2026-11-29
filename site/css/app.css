@@ -447,3 +447,4 @@ main { padding-bottom: 90px; }
 .toast button { grid-column: 2; grid-row: 1 / span 2; background: var(--good); color: #0E1729; border: 0; border-radius: 12px; padding: 10px 12px; font-weight: 700; }
 .toast.pop { animation: pop .35s ease-out; }
 @keyframes pop { from { transform: translateY(-20px) scale(.95); opacity: 0; } to { transform: none; opacity: 1; } }
+[hidden] { display: none !important; }
