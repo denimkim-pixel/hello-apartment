@@ -3,7 +3,7 @@ import { FLOWS } from './screens/steps.js';
 import { renderStart } from './screens/start.js';
 import { renderForm } from './screens/form.js';
 import { renderResult } from './screens/result.js';
-import { renderCompare, DEFAULT_CANDS } from './screens/compare.js';
+import { renderCart, CART_MAX } from './screens/cart.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
 import { COMPLEXES } from './data/sample.js';
 import { tradeUp, affordable, tradeUpMax, gapFor } from './calc/plan.js';
@@ -15,7 +15,7 @@ const root = document.getElementById('app');
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cands: state.cands, budget: state.budget, size: state.size, mode: state.mode }));
+    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cart: state.cart, budget: state.budget, size: state.size, mode: state.mode }));
   } catch { /* 저장 불가 환경 */ }
 };
 
@@ -25,7 +25,8 @@ const state = {
   mode: stored.mode || null, // afford | tradeup
   step: 0,
   saved: stored.values || {},
-  cands: stored.cands || {},
+  cart: stored.cart || [],
+  cartSel: null, cartTab: 'list',
   budget: stored.budget || null,
   budgetFrom: stored.budget ? 'manual' : null,
   size: stored.size || 84,
@@ -35,9 +36,10 @@ const state = {
 
 const calcMode = () => state.mode || 'afford';
 const values = (m = calcMode()) => ({ ...FLOWS[m].defaults, ...(state.saved[m] || {}) });
-const cands = () => state.cands[calcMode()] || DEFAULT_CANDS.map(c => ({ ...c }));
 const compute = () => (state.mode === 'afford' ? affordable(values()) : tradeUp(values()));
-const setCands = list => { state.cands[calcMode()] = list; save(); render(); };
+const cartId = (cid, size) => `${cid}:${size}`;
+const inCart = (cid, size) => state.cart.some(x => x.id === cartId(cid, size));
+function updateBadge() { const n = document.getElementById('cart-n'); n.textContent = state.cart.length || ''; n.hidden = !state.cart.length; }
 
 function budgetFromCalc() {
   const m = calcMode();
@@ -61,16 +63,29 @@ const nav = {
   },
   edit() { if (!state.mode) state.mode = 'afford'; state.step = 0; state.screen = 'form'; render(); },
   result() { if (!state.mode) return nav.edit(); state.screen = 'result'; render(); },
-  compare() { state.screen = 'compare'; render(); },
-  setCand(i, f, v) { const l = cands(); l[i] = { ...l[i], [f]: v }; setCands(l); },
-  addCand() { const l = cands(); const last = l[l.length - 1]; l.push({ name: `후보 ${String.fromCharCode(65 + l.length)}`, price: last ? last.price : 10 * EOK, area: 84 }); setCands(l); },
-  delCand(i) { const l = cands(); l.splice(i, 1); setCands(l); },
-  addCandFrom(c, size, price) {
-    let l = cands().filter(x => x.name !== c.name);
-    l.push({ name: c.name.replace(' 예시', ' '), price, area: size });
-    if (l.length > 4) l = l.slice(-4);
-    state.cands[calcMode()] = l; save(); nav.compare();
+  compare() { nav.openCart(); },
+  openCart() { state.screen = 'cart'; render(); },
+  toggleCart(cid, goCart) {
+    const id = cartId(cid, state.size);
+    if (inCart(cid, state.size)) state.cart = state.cart.filter(x => x.id !== id);
+    else {
+      const c = COMPLEXES.find(x => x.id === cid);
+      if (state.cart.length >= CART_MAX) state.cart.shift();
+      state.cart.push({ id, cid, name: c.name, price: c.price[state.size], area: state.size, walk: c.walk, households: c.households, year: c.year,
+        cmp: state.cart.filter(x => x.cmp).length < 4 });
+      state.cartSel = id;
+    }
+    save();
+    if (goCart) nav.openCart(); else render(false);
   },
+  removeCart(id) { state.cart = state.cart.filter(x => x.id !== id); save(); render(false); },
+  pickCart(id) { state.cartSel = id; render(false); },
+  toggleCmp(id) {
+    const it = state.cart.find(x => x.id === id);
+    if (!it.cmp && state.cart.filter(x => x.cmp).length >= 4) { render(false); return; }
+    it.cmp = !it.cmp; save(); render(false);
+  },
+  cartTab(t) { state.cartTab = t; render(false); },
 
   // 탐색
   openMap(fromCalc) {
@@ -84,14 +99,15 @@ const nav = {
   toggleFilter(k) { state.filters[k] = !state.filters[k]; render(); },
 };
 
-function render() {
+function render(top = true) {
+  const y = window.scrollY;
   const s = { mode: state.mode, step: state.step, values: state.mode ? values() : null };
-  const ex = { budget: state.budget, size: state.size, gu: state.gu, filters: state.filters };
+  const ex = { budget: state.budget, size: state.size, gu: state.gu, filters: state.filters, inCart };
   switch (state.screen) {
     case 'start': renderStart(root, nav); break;
     case 'form': renderForm(root, s, nav); break;
     case 'result': renderResult(root, s, compute(), nav); break;
-    case 'compare': renderCompare(root, { ...s, mode: calcMode(), values: values(), cands: cands() }, nav); break;
+    case 'cart': renderCart(root, { mode: calcMode(), values: values(), cart: state.cart, sel: state.cartSel, tab: state.cartTab }, nav); break;
     case 'map': renderMap(root, ex, nav); break;
     case 'gu': renderGu(root, ex, nav); break;
     case 'complex': {
@@ -101,9 +117,11 @@ function render() {
       break;
     }
   }
-  window.scrollTo(0, 0);
+  updateBadge();
+  window.scrollTo(0, top ? 0 : y);
 }
 
 document.getElementById('home-btn').onclick = () => nav.home();
 document.getElementById('map-btn').onclick = () => nav.openMap(false);
+document.getElementById('cart-btn').onclick = () => nav.openCart();
 render();

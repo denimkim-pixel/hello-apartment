@@ -1,0 +1,105 @@
+// 🛒 장바구니 — 쇼핑하듯 담고, 영수증처럼 보고, 나란히 비교
+import { tradeUp, affordable } from '../calc/plan.js';
+import { won, esc } from '../format.js';
+
+export const CART_MAX = 10;
+const COMPARE_MAX = 4;
+
+// 집 한 채를 "상품"으로 계산
+export function itemCalc(mode, v, it) {
+  if (mode === 'tradeup') {
+    const r = tradeUp({ ...v, buyPrice: it.price, area: it.area });
+    return { price: it.price, extras: r.buy.total - it.price, loan: r.loan, need: r.need, wallet: r.have, gap: r.gap };
+  }
+  const t = affordable({ ...v, targetPrice: it.price, area: it.area }).target;
+  return { price: it.price, extras: t.buy.total - it.price, loan: t.loan, need: t.buy.total - t.loan.amount, wallet: v.cash + (v.extraCash || 0), gap: t.gap };
+}
+
+const tags = it => [
+  it.walk != null && it.walk <= 5 ? '🚇 역세권' : '',
+  it.households >= 1000 ? '🏢 대단지' : '',
+  it.year && 2026 - it.year <= 10 ? '✨ 신축' : '',
+].filter(Boolean).map(t => `<i>${t}</i>`).join('');
+
+function receipt(mode, v, it, c) {
+  const walletLabel = mode === 'tradeup' ? '내 지갑 (팔 집 + 보탤 돈)' : '내 지갑 (모은 돈 + 보탤 돈)';
+  const ok = c.gap >= 0;
+  return `<div class="receipt">
+    <p class="r-title">🧾 주문서 · ${esc(it.name)}</p>
+    <div class="r-row"><span>상품 금액</span><b>${won(c.price)}</b></div>
+    <div class="r-row"><span>배송비 (취득세·중개·법무·이사)</span><b>+${won(c.extras)}</b></div>
+    <div class="r-row disc"><span>할부 (대출 ${v.years}년)</span><b>−${won(c.loan.amount)}</b></div>
+    <div class="r-row tot"><span>지금 낼 현금</span><b>${won(c.need)}</b></div>
+    <div class="r-row"><span>${walletLabel}</span><b>${won(c.wallet)}</b></div>
+    <div class="r-res ${ok ? 'g' : 'b'}">${ok ? `🎉 결제 가능! ${won(c.gap)} 남아요` : `😅 ${won(-c.gap)} 모자라요`}</div>
+    <p class="r-note">할부금 월 ${won(c.loan.monthly)} × ${v.years * 12}개월</p>
+  </div>`;
+}
+
+export function renderCart(root, { mode, values: v, cart, sel, tab }, nav) {
+  if (!cart.length) {
+    root.innerHTML = `<section class="screen cart">
+      <h2>🛒 장바구니</h2>
+      <div class="empty card"><p class="big-emoji">🛒</p><p>아직 담은 집이 없어요.</p>
+        <p class="note">지도에서 마음에 드는 집을 가볍게 담아 보세요. 담는 건 공짜예요.</p>
+        <button class="primary" data-act="shop">🗺 집 구경하러 가기</button></div>
+    </section>`;
+    root.querySelector('[data-act="shop"]').onclick = () => nav.openMap(false);
+    return;
+  }
+
+  const items = cart.map(it => ({ it, c: itemCalc(mode, v, it) }));
+  const cur = items.find(x => x.it.id === sel) || items[0];
+  const checked = items.filter(x => x.it.cmp).slice(0, COMPARE_MAX);
+
+  const cards = items.map(({ it, c }) => `
+    <div class="pcard ${it.id === cur.it.id ? 'sel' : ''}" data-pick="${esc(it.id)}">
+      <div class="p-thumb ${c.gap >= 0 ? 'g' : 'b'}">${it.area >= 84 ? '🏠' : '🏡'}<small>${it.area}㎡</small></div>
+      <div class="p-body">
+        <b class="p-name">${esc(it.name)}</b>
+        <div class="p-tags">${tags(it)}</div>
+        <p class="p-price">${won(c.price)}</p>
+        <p class="p-month">월 ${won(c.loan.monthly)} 할부 · <span class="${c.gap >= 0 ? 'g' : 'b'}">${c.gap >= 0 ? `${won(c.gap)} 여유` : `${won(-c.gap)} 부족`}</span></p>
+      </div>
+      <div class="p-side">
+        <label class="cmpbox"><input type="checkbox" data-cmp="${esc(it.id)}" ${it.cmp ? 'checked' : ''}><span>비교</span></label>
+        <button class="x" data-del="${esc(it.id)}" aria-label="빼기">✕</button>
+      </div>
+    </div>`).join('');
+
+  const th = checked.map(({ it }) => `<th>${esc(it.name)}</th>`).join('');
+  const line = (label, f) => `<tr><td>${label}</td>${checked.map(x => `<td>${f(x)}</td>`).join('')}</tr>`;
+  const table = checked.length >= 2 ? `<div class="scroll"><table class="cmp"><thead><tr><th></th>${th}</tr></thead><tbody>
+      ${line('상품 금액', x => won(x.c.price))}
+      ${line('배송비', x => won(x.c.extras))}
+      ${line('할부(대출)', x => won(x.c.loan.amount))}
+      ${line('월 할부금', x => won(x.c.loan.monthly))}
+      ${line('지금 낼 현금', x => won(x.c.need))}
+      ${line('여유/부족', x => `<b class="${x.c.gap >= 0 ? 'g' : 'b'}">${x.c.gap >= 0 ? '+' : '−'}${won(Math.abs(x.c.gap))}</b>`)}
+      ${line('특징', x => tags(x.it).replace(/<\/?i>/g, ' ') || '—')}
+    </tbody></table></div>` : '<p class="note center">비교 체크를 2개 이상 켜면 나란히 볼 수 있어요.</p>';
+
+  const okCount = items.filter(x => x.c.gap >= 0).length;
+
+  root.innerHTML = `
+    <section class="screen cart">
+      <h2>🛒 장바구니 <span class="count">${cart.length}</span></h2>
+      <p class="lead">${okCount ? `지금 바로 결제 가능한 집 <b>${okCount}</b>채` : '아직 결제 가능한 집은 없어요. 꿈은 담아 둬도 돼요 ✨'}</p>
+      <div class="seg tabs">${[['list', '담은 집'], ['cmp', `비교 ${checked.length}`]].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
+      ${tab === 'cmp' ? `<div class="card">${table}</div>` : `<div class="plist">${cards}</div>${receipt(mode, v, cur.it, cur.c)}`}
+      <div class="actions col">
+        <button class="ghost" data-act="shop">🗺 더 구경하기</button>
+        <button class="ghost" data-act="edit">내 지갑·대출 조건 고치기</button>
+      </div>
+    </section>`;
+
+  root.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', e => {
+    if (e.target.closest('[data-cmp],[data-del],.cmpbox')) return;
+    nav.pickCart(el.dataset.pick);
+  }));
+  root.querySelectorAll('[data-cmp]').forEach(el => (el.onchange = () => nav.toggleCmp(el.dataset.cmp)));
+  root.querySelectorAll('[data-del]').forEach(el => (el.onclick = () => nav.removeCart(el.dataset.del)));
+  root.querySelectorAll('[data-tab]').forEach(el => (el.onclick = () => nav.cartTab(el.dataset.tab)));
+  root.querySelector('[data-act="shop"]').onclick = () => nav.openMap(false);
+  root.querySelector('[data-act="edit"]').onclick = () => nav.edit();
+}

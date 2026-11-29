@@ -114,7 +114,7 @@ export function renderResult(root, { mode, values }, r, nav) {
       ${mode === 'afford' ? affordHTML(values, r) : tradeupHTML(values, r)}
       <div class="actions col">
         <button class="primary" data-act="explore">🗺 내 예산으로 집 찾기</button>
-        <button class="ghost" data-act="compare">⚖️ 후보 집 비교하기</button>
+        <button class="ghost" data-act="compare">🛒 장바구니 보기</button>
         <button class="ghost" data-act="edit">숫자 고치기</button>
         <button class="ghost" data-act="home">처음으로</button>
       </div>

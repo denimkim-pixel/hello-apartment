@@ -73,7 +73,7 @@ const FILTERS = [
 ];
 
 // ── 2. 구별 단지 목록 ──
-export function renderGu(root, { budget, size, gu, filters }, nav) {
+export function renderGu(root, { budget, size, gu, filters, inCart }, nav) {
   let list = guComplexes(gu);
   FILTERS.forEach(([k, , fn]) => { if (filters[k]) list = list.filter(fn); });
   list.sort((a, b) => a.price[size] - b.price[size]);
@@ -81,12 +81,14 @@ export function renderGu(root, { budget, size, gu, filters }, nav) {
   const rows = list.map(c => {
     const p = c.price[size], f = fit(p, budget);
     const diff = p - budget;
-    return `<button class="cx ${f}" data-id="${c.id}">
+    const has = inCart(c.id, size);
+    return `<div class="cx ${f}" data-id="${c.id}" role="button" tabindex="0">
       <div class="cx-main"><b>${esc(c.name)}</b>
         <small>${c.households.toLocaleString()}세대 · ${c.year}년 · 역 ${c.walk}분</small></div>
       ${spark(c.hist.map(v => v * (size === 59 ? 0.78 : 1)), budget)}
       <div class="cx-price"><b>${won(p)}</b><em>${f === 'in' ? `${won(-diff)} 남음` : `${won(diff)} 넘음`}</em></div>
-    </button>`;
+      <button class="add ${has ? 'on' : ''}" data-add="${c.id}" aria-label="장바구니">${has ? '✓' : '🛒'}</button>
+    </div>`;
   }).join('') || '<p class="note center">조건에 맞는 단지가 없어요. 필터를 줄여 보세요.</p>';
 
   root.innerHTML = `
@@ -102,7 +104,8 @@ export function renderGu(root, { budget, size, gu, filters }, nav) {
   bindBudget(root, nav);
   root.querySelector('[data-act="map"]').onclick = () => nav.openMap();
   root.querySelectorAll('[data-f]').forEach(b => (b.onclick = () => nav.toggleFilter(b.dataset.f)));
-  root.querySelectorAll('[data-id]').forEach(b => (b.onclick = () => nav.openComplex(b.dataset.id)));
+  root.querySelectorAll('[data-id]').forEach(b => (b.onclick = e => { if (!e.target.closest('[data-add]')) nav.openComplex(b.dataset.id); }));
+  root.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => nav.toggleCart(b.dataset.add)));
 }
 
 // 큰 가격 차트: 고점·저점·예산선
@@ -131,7 +134,8 @@ function bigChart(hist, budget) {
 }
 
 // ── 3. 단지 상세 ──
-export function renderComplex(root, { budget, size, complex: c, gap }, nav) {
+export function renderComplex(root, { budget, size, complex: c, gap, inCart }, nav) {
+  const has = inCart(c.id, size);
   const k = size === 59 ? 0.78 : 1;
   const hist = c.hist.map(v => Math.round(v * k));
   const peak = Math.max(...hist.slice(0, 6)), low = hist[6], now = hist[9];
@@ -158,10 +162,10 @@ export function renderComplex(root, { budget, size, complex: c, gap }, nav) {
         </div>
         <p class="note">덜 빠지고 빨리 회복한 집일수록 하락장에서 버티기 쉬워요. 앞으로 오른다는 뜻은 아니에요.</p></div>
       <div class="actions col">
-        <button class="primary" data-act="cand">⚖️ 후보에 넣고 비교하기</button>
+        <button class="primary" data-act="cand">${has ? '✓ 장바구니에 있어요 · 보러 가기' : '🛒 장바구니 담기'}</button>
       </div>
       ${sampleBanner}
     </section>`;
   root.querySelector('[data-act="gu"]').onclick = () => nav.openGu(c.gu);
-  root.querySelector('[data-act="cand"]').onclick = () => nav.addCandFrom(c, size, now);
+  root.querySelector('[data-act="cand"]').onclick = () => (has ? nav.openCart() : nav.toggleCart(c.id, true));
 }
