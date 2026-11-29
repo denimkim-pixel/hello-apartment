@@ -4,6 +4,8 @@ import { renderForm } from './screens/form.js';
 import { renderResult } from './screens/result.js';
 import { renderCart, CART_MAX } from './screens/cart.js';
 import { renderRoom } from './screens/room.js';
+import { renderChecklist } from './screens/checklist.js';
+import { BUY, MOVE } from './data/procedures.js';
 import { renderSave, BUDGET_DEFAULT } from './screens/save.js';
 import { renderOnboard, renderPrologue, renderRewind, PROFILE_DEFAULT } from './screens/onboard.js';
 import { renderJourney, projection, STAGES } from './screens/journey.js';
@@ -19,7 +21,7 @@ const root = document.getElementById('app');
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, budget: state.budget, size: state.size, mode: state.mode }));
+    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, dates: state.dates, checks: state.checks, budget: state.budget, size: state.size, mode: state.mode }));
   } catch { /* 저장 불가 환경 */ }
 };
 
@@ -29,6 +31,8 @@ const state = {
   profile: stored.profile || null,
   draft: { ...PROFILE_DEFAULT }, obStep: 0,
   seen: stored.seen || {},     // 퀘스트용 방문 기록
+  dates: stored.dates || (() => { const d = n => { const t = new Date(); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); }; return { permit: d(30), close: d(90) }; })(),
+  checks: stored.checks || {},
   mode: stored.mode || null, // afford | tradeup
   step: 0,
   saved: stored.values || {},
@@ -73,6 +77,9 @@ function flags() {
   f.deco = Object.values(state.rooms).some(l => l.length > 0);
   f.belt = Object.values(state.plan.on || {}).some(Boolean);
   f.gu3 = (state.seen.gus || []).length >= 3;
+  const half = list => { const l = list.filter(x => !x.tradeup || (state.profile && state.profile.mode === 'tradeup')); return l.filter(x => state.checks[x.id]).length >= Math.ceil(l.length / 2); };
+  f.buyHalf = half(BUY);
+  f.moveHalf = half(MOVE);
   return f;
 }
 const mark = k => { if (!state.seen[k]) { state.seen[k] = true; save(); } };
@@ -119,6 +126,7 @@ const nav = {
     else if (t === 'cart') nav.openCart();
     else if (t === 'save') nav.openSave();
     else if (t === 'calc') nav.start(state.profile.mode);
+    else if (t === 'buy' || t === 'move') { state.screen = t; render(); }
   },
   resetProfile() {
     if (!resetArmed) { resetArmed = true; document.querySelector('[data-act="reset"]').textContent = '한 번 더 누르면 초기화'; return; }
@@ -160,6 +168,10 @@ const nav = {
     it.cmp = !it.cmp; save(); render(false);
   },
   cartTab(t) { state.cartTab = t; if (t === 'cmp') mark('cmp'); render(false); },
+
+  // 사기·입주 체크리스트
+  setDates(patch) { state.dates = { ...state.dates, ...patch }; mark('buyDate'); save(); render(false); },
+  setCheck(id, v) { state.checks = { ...state.checks, [id]: v }; save(); render(false); },
 
   // 모으기
   openSave() { state.screen = 'save'; render(); },
@@ -237,6 +249,7 @@ function render(top = true) {
       renderSave(root, { mode: calcMode(), values: values(), item, b: state.plan }, nav);
       break;
     }
+    case 'buy': case 'move': renderChecklist(root, { kind: state.screen, dates: state.dates, checks: state.checks, mode: state.profile ? state.profile.mode : 'afford' }, nav); break;
     case 'map': renderMap(root, ex, nav); break;
     case 'gu': renderGu(root, ex, nav); break;
     case 'complex': {

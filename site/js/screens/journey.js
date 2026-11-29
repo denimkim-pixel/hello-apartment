@@ -33,8 +33,10 @@ export const STAGES = [
     quests: [['gu3', '구 3곳 둘러보기', 'map'], ['cx', '단지 가격 체력 확인하기', 'map']] },
   { n: 5, key: 'pick', emoji: '🛒', title: '후보 압축', story: '2~3채로 좁혀 영수증을 나란히 봐요.',
     quests: [['cart2', '장바구니에 2채 이상 담기', 'map'], ['cmp', '비교표 보기', 'cart']] },
-  { n: 6, key: 'buy', emoji: '✍️', title: '사기', story: '계약부터 잔금까지 순서대로.', soon: true, quests: [] },
-  { n: 7, key: 'move', emoji: '🏡', title: '입주', story: '신고·전입·실거주까지 챙겨요.', soon: true, quests: [] },
+  { n: 6, key: 'buy', emoji: '✍️', title: '사기', story: '허가 → 계약 → 신고 → 잔금, 순서대로.',
+    quests: [['buyDate', '허가 신청일·잔금일 넣어 일정표 만들기', 'buy'], ['buyHalf', '사기 체크리스트 절반 체크', 'buy']] },
+  { n: 7, key: 'move', emoji: '🏡', title: '입주', story: '전입·실거주·처분 기한까지 챙겨요.',
+    quests: [['moveHalf', '입주 체크리스트 절반 체크', 'move']] },
 ];
 
 export function stageState(flags) {
@@ -80,6 +82,7 @@ export function renderJourney(root, { p, proj, lad, flags, open }, nav) {
         <div class="hud-dday">${(() => { const m = lad.hits[1]; return m === 1 ? '🎉 첫 집, 지금 바로 살 수 있어요!' : m ? `📅 첫 집까지 <b>${m < 12 ? m + '개월' : (m / 12).toFixed(1) + '년'}</b> · ${yearAfter(m)}년 예상` : '📅 첫 집 목표를 조금 낮춰 보면 길이 보여요'; })()}</div>
         <p class="hud-end">🏁 엔딩 ${e.title} · ${far ? '천천히 가는 먼 꿈이에요' : `${ey}년쯤 도착`}</p>
       </div>
+      ${current >= STAGES.length ? `<div class="card win"><p class="big-emoji">🎉</p><b>첫 집 입주까지 모든 단계 클리어!</b><p>다음 칸은 🪜 점프 ${won(lad.rungs[1])}. 2년 실거주를 채우는 동안 다시 모아요.</p></div>` : ''}
       <div class="path">${nodes}</div>
       <p class="fine">숫자는 기초 정보로 계산한 대략값이에요 · Lv.2에서 정밀 계산 <button class="link" data-act="reset">처음부터 다시</button></p>
     </section>`;

@@ -454,3 +454,23 @@ main { padding-bottom: 90px; }
 .ncard .peek { color: var(--muted); font-size: 13px; }
 .ncard .early { color: var(--purple); font-size: 13px; }
 .ncard .clear small { font-family: inherit; font-weight: 400; color: var(--muted); font-size: 12px; }
+
+/* 사기·입주 체크리스트 */
+.dates .srow input[type=date] { font: inherit; font-size: 16px; color: var(--text); background: var(--card2); border: 1px solid var(--line2); border-radius: 10px; padding: 8px 10px; }
+.prog { height: 10px; border-radius: 5px; background: var(--card2); overflow: hidden; margin: 4px 0 12px; }
+.prog i { display: block; height: 100%; background: linear-gradient(90deg, #8FD3B0, #FFE58A); transition: width .4s; }
+.steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.steps li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.steps li.ok { opacity: .6; } .steps li.ok b { text-decoration: line-through; }
+.steps li.warn { border-color: var(--bad); background: rgba(255, 155, 122, .08); }
+.steps label { position: relative; display: flex; align-items: flex-start; justify-content: center; cursor: pointer; }
+.steps label input { position: absolute; opacity: 0; }
+.steps label i { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-family: var(--mono); font-weight: 700; background: var(--card2); border: 2px solid var(--line2); }
+.steps label input:checked + i { background: var(--good); color: var(--bg); border-color: var(--good); }
+.steps label input:checked + i::before { content: '✓'; } .steps label input:checked + i { font-size: 0; } .steps label input:checked + i::before { font-size: 18px; }
+.steps b { display: block; font-size: 16px; }
+.steps p { margin: 4px 0 0; font-size: 14px; color: var(--sub); }
+.due { display: inline-block; margin-top: 4px; font-family: var(--mono); font-size: 12.5px; padding: 2px 8px; border-radius: 8px; background: var(--card2); color: var(--purple); }
+.due.near { color: var(--yellow); } .due.late { color: var(--bad); }
+.win { text-align: center; border: 2px solid var(--gold); }
+.win b { font-size: 18px; color: var(--gold); } .win p { color: var(--sub); }
