@@ -9,10 +9,10 @@ const COMPARE_MAX = 4;
 export function itemCalc(mode, v, it) {
   if (mode === 'tradeup') {
     const r = tradeUp({ ...v, buyPrice: it.price, area: it.area });
-    return { price: it.price, extras: r.buy.total - it.price, loan: r.loan, need: r.need, wallet: r.have, gap: r.gap };
+    return { price: it.price, extras: r.buy.total - it.price, loan: r.loan, need: r.need, wallet: r.have, gap: r.gap, buy: r.buy, sell: r.sell, extra: r.extra };
   }
   const t = affordable({ ...v, targetPrice: it.price, area: it.area }).target;
-  return { price: it.price, extras: t.buy.total - it.price, loan: t.loan, need: t.buy.total - t.loan.amount, wallet: v.cash + (v.extraCash || 0), gap: t.gap };
+  return { price: it.price, extras: t.buy.total - it.price, loan: t.loan, need: t.buy.total - t.loan.amount, wallet: v.cash + (v.extraCash || 0), gap: t.gap, buy: t.buy, cash: v.cash, extra: v.extraCash || 0 };
 }
 
 const tags = it => [
@@ -21,18 +21,47 @@ const tags = it => [
   it.year && 2026 - it.year <= 10 ? '✨ 신축' : '',
 ].filter(Boolean).map(t => `<i>${t}</i>`).join('');
 
+const R = (label, val, cls = '') => `<div class="r-row ${cls}"><span>${label}</span><b>${val}</b></div>`;
+const plus = v => won(v);
+const minus = v => (v ? '−' + won(v) : '0원');
+
 function receipt(mode, v, it, c) {
-  const walletLabel = mode === 'tradeup' ? '내 지갑 (팔 집 + 보탤 돈)' : '내 지갑 (모은 돈 + 보탤 돈)';
-  const ok = c.gap >= 0;
+  const b = c.buy, t = b.tax, ok = c.gap >= 0;
+  const now = new Date();
+  const stamp = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+  const wallet = mode === 'tradeup'
+    ? [R('팔 집 매도가', plus(c.sell.sale)),
+       c.sell.deposit ? R('　전세 보증금 반환', minus(c.sell.deposit), 'sub') : '',
+       c.sell.debt ? R('　묶인 대출 상환', minus(c.sell.debt), 'sub') : '',
+       R('　매도 중개보수', minus(c.sell.broker), 'sub'),
+       R(`　양도세 (${c.sell.cgt.mode})`, minus(c.sell.cgt.tax), 'sub'),
+       c.extra ? R('보탤 돈', plus(c.extra)) : ''].join('')
+    : [R('모은 돈', plus(c.cash)), c.extra ? R('보탤 돈', plus(c.extra)) : ''].join('');
+
   return `<div class="receipt">
-    <p class="r-title">🧾 주문서 · ${esc(it.name)}</p>
-    <div class="r-row"><span>상품 금액</span><b>${won(c.price)}</b></div>
-    <div class="r-row"><span>배송비 (취득세·중개·법무·이사)</span><b>+${won(c.extras)}</b></div>
-    <div class="r-row disc"><span>할부 (대출 ${v.years}년)</span><b>−${won(c.loan.amount)}</b></div>
-    <div class="r-row tot"><span>지금 낼 현금</span><b>${won(c.need)}</b></div>
-    <div class="r-row"><span>${walletLabel}</span><b>${won(c.wallet)}</b></div>
+    <p class="r-shop">헬로! 내집마련 마트</p>
+    <p class="r-meta">${stamp} · 장바구니 영수증 · 참고용</p>
+    <p class="r-sec">구매 품목</p>
+    ${R(`${esc(it.name)} ${it.area}㎡`, plus(c.price), 'item')}
+    <p class="r-sec">부대비용</p>
+    ${R(`취득세 ${(t.rate * 100).toFixed(2)}%`, plus(t.main))}
+    ${R('지방교육세', plus(t.edu))}
+    ${t.rural ? R('농어촌특별세', plus(t.rural)) : ''}
+    ${R('중개보수 (부가세 포함)', plus(b.broker))}
+    ${v.legal ? R('법무사·채권 할인', plus(v.legal)) : ''}
+    ${v.moving ? R('이사·입주청소', plus(v.moving)) : ''}
+    ${v.interior ? R('인테리어', plus(v.interior)) : ''}
+    ${R('합계', plus(b.total), 'tot')}
+    <p class="r-sec">결제</p>
+    ${R(`주택담보대출 (${v.years}년 할부)`, minus(c.loan.amount), 'disc')}
+    ${R('지금 낼 현금', plus(c.need), 'tot')}
+    <p class="r-sec">${mode === 'tradeup' ? '내 지갑 (팔 집에서 나오는 돈)' : '내 지갑'}</p>
+    ${wallet}
+    ${R('쓸 수 있는 돈', plus(c.wallet), 'tot')}
     <div class="r-res ${ok ? 'g' : 'b'}">${ok ? `🎉 결제 가능! ${won(c.gap)} 남아요` : `😅 ${won(-c.gap)} 모자라요`}</div>
-    <p class="r-note">할부금 월 ${won(c.loan.monthly)} × ${v.years * 12}개월</p>
+    <p class="r-note">할부금 월 ${won(c.loan.monthly)} × ${v.years * 12}개월 · 금리 ${v.ratePct}%</p>
+    <div class="barcode" aria-hidden="true"></div>
+    <p class="r-meta">세금은 세무사, 대출은 은행에서 꼭 확인하세요</p>
   </div>`;
 }
 
