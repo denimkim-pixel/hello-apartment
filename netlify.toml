@@ -1,0 +1,3 @@
+[build]
+  publish = "site"
+  # 2차: functions = "netlify/functions"
