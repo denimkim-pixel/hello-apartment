@@ -22,13 +22,13 @@ export const yearOf = m => (m === Infinity || m > 360 ? null : new Date(new Date
 // 단계 정의: 퀘스트는 진행 상태(flags)로 자동 체크
 export const STAGES = [
   { n: 0, key: 'live', emoji: '🧳', title: '거주하기', story: '지금 사는 곳에서 버티며 모을 준비를 해요.',
-    quests: [['budget', '지금 주거비·한 달 살림 적어 보기', 'save']] },
+    quests: [['budget', '한 달 수입·지출 숫자 하나 고쳐 보기', 'save']] },
   { n: 1, key: 'dream', emoji: '✨', title: '꿈꾸기', story: '어떤 집에서 살고 싶은지 구경부터 해요.',
     quests: [['cart1', '마음에 드는 집 1채 장바구니에 담기', 'map'], ['deco', '담은 집 꾸며 보기', 'cart']] },
   { n: 2, key: 'money', emoji: '💰', title: '내 돈 파악', story: '대출이 얼마나 나오는지 정확히 알아봐요.',
     quests: [['calc', '내 돈·대출 정밀 계산하기', 'calc']] },
   { n: 3, key: 'save', emoji: '📅', title: '모으기', story: '한 달 수입·지출로 D-day를 만들어요.',
-    quests: [['belt', '허리띠 챌린지 1개 도전', 'save']] },
+    quests: [['belt', '허리띠 졸라매기 카드 1개 켜기', 'save']] },
   { n: 4, key: 'study', emoji: '🔍', title: '지역 공부', story: '여러 동네의 가격 흐름을 비교해요.',
     quests: [['gu3', '구 3곳 둘러보기', 'map'], ['cx', '단지 가격 체력 확인하기', 'map']] },
   { n: 5, key: 'pick', emoji: '🛒', title: '후보 압축', story: '2~3채로 좁혀 영수증을 나란히 봐요.',

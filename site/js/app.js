@@ -6,7 +6,7 @@ import { renderCart, CART_MAX } from './screens/cart.js';
 import { renderRoom } from './screens/room.js';
 import { renderSave, BUDGET_DEFAULT } from './screens/save.js';
 import { renderOnboard, renderPrologue, renderRewind, PROFILE_DEFAULT } from './screens/onboard.js';
-import { renderJourney, projection } from './screens/journey.js';
+import { renderJourney, projection, STAGES } from './screens/journey.js';
 import { pickRungs, simulateLadder } from './calc/ladder.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
 import { COMPLEXES } from './data/sample.js';
@@ -191,6 +191,27 @@ const nav = {
   toggleFilter(k) { state.filters[k] = !state.filters[k]; render(); },
 };
 
+// 퀘스트 완료 알림
+const QLABEL = Object.fromEntries(STAGES.flatMap(st => st.quests.map(([k, label]) => [k, label])));
+let prevFlags = null, toastT;
+function questToast() {
+  if (!state.profile) return;
+  const f = flags();
+  if (prevFlags) {
+    const newly = Object.keys(QLABEL).filter(k => f[k] && !prevFlags[k]);
+    if (newly.length && state.screen !== 'journey') {
+      const t = document.getElementById('toast');
+      t.innerHTML = `<b>✅ 퀘스트 완료!</b><span>${QLABEL[newly[0]]}</span><button>여정 보기 →</button>`;
+      t.hidden = false; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
+      t.querySelector('button').onclick = () => { t.hidden = true; nav.journey(); };
+      clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 5000);
+      popSoundSafe();
+    }
+  }
+  prevFlags = f;
+}
+function popSoundSafe() { try { if (nav.lastTap()) import('./sfx.js').then(m => m.popSound()); } catch { /* 무음 */ } }
+
 function render(top = true) {
   const y = window.scrollY;
   document.body.dataset.screen = state.screen;
@@ -225,10 +246,14 @@ function render(top = true) {
     }
   }
   updateBadge();
+  const fab = document.getElementById('fab');
+  fab.hidden = !state.profile || ['journey', 'onboard', 'prologue', 'rewind'].includes(state.screen);
+  questToast();
   window.scrollTo(0, top ? 0 : y);
 }
 
 document.getElementById('home-btn').onclick = () => nav.home();
 document.getElementById('map-btn').onclick = () => nav.openMap(false);
 document.getElementById('cart-btn').onclick = () => nav.openCart();
+document.getElementById('fab').onclick = () => nav.journey();
 render();
