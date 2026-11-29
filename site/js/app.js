@@ -5,6 +5,7 @@ import { renderResult } from './screens/result.js';
 import { renderCart, CART_MAX } from './screens/cart.js';
 import { renderRoom } from './screens/room.js';
 import { renderChecklist } from './screens/checklist.js';
+import { renderBank } from './screens/bank.js';
 import { BUY, MOVE } from './data/procedures.js';
 import { renderSave, BUDGET_DEFAULT } from './screens/save.js';
 import { renderOnboard, renderPrologue, renderRewind, renderChapter, PROFILE_DEFAULT } from './screens/onboard.js';
@@ -80,6 +81,7 @@ function flags() {
   f.gu3 = (state.seen.gus || []).length >= 3;
   const half = list => { const l = list.filter(x => !x.tradeup || (state.profile && state.profile.mode === 'tradeup')); return l.filter(x => state.checks[x.id]).length >= Math.ceil(l.length / 2); };
   f.buyHalf = half(BUY);
+  f.decoNew = (state.rooms[targetId()] || []).length >= 3;
   f.moveHalf = half(MOVE);
   return f;
 }
@@ -93,6 +95,13 @@ function ladder() {
   return { rungs, hits: sim.hits };
 }
 const proj = (price) => projection(state.profile || state.draft, FLOWS.afford.defaults, price);
+
+// 지금 챕터가 향하는 집(장바구니 아이템 id)
+function targetId() {
+  const p = state.profile; if (!p || !p.rungs) return 'end';
+  const ch = Math.min(p.chapter || 0, p.rungs.length - 1);
+  return p.rungs.length > 1 && ch === 0 ? 'first' : 'end';
+}
 
 function startGame() {
   const p = state.profile;
@@ -123,6 +132,13 @@ const nav = {
   rewind() { state.screen = 'rewind'; render(); },
   startGame() { startGame(); state.screen = 'journey'; render(); },
   journey() { state.screen = state.profile ? 'journey' : 'onboard'; render(); },
+  openBank() {
+    const p = state.profile, lad = ladder(), ch = Math.min(p.chapter || 0, lad.rungs.length - 1);
+    state.bank = { step: 0, ctx: { price: lad.rungs[ch], area: p.dream.area, mode: p.mode, income: p.income, who: p.who, ratePct: 4.5, years: 30, first: p.mode === 'afford' } };
+    state.screen = 'bank'; render();
+  },
+  bankNext(patch) { state.bank.ctx = { ...state.bank.ctx, ...patch }; state.bank.step++; render(); },
+  markBank() { mark('bank'); },
   nextChapter() { state.screen = 'chapter'; render(); },
   startChapter(wallet, monthlySave) {
     const p = state.profile;
@@ -140,6 +156,8 @@ const nav = {
     else if (t === 'save') nav.openSave();
     else if (t === 'calc') nav.start(state.profile.mode);
     else if (t === 'buy' || t === 'move') { state.screen = t; render(); }
+    else if (t === 'bank') nav.openBank();
+    else if (t === 'room') { const id = targetId(); if (state.cart.some(x => x.id === id)) nav.openRoom(id); else nav.openCart(); }
   },
   resetProfile() {
     if (!resetArmed) { resetArmed = true; document.querySelector('[data-act="reset"]').textContent = '한 번 더 누르면 초기화'; return; }
@@ -259,6 +277,7 @@ function render(top = true) {
     case 'prologue': renderPrologue(root, { p: state.profile, lad: ladder() }, nav); break;
     case 'rewind': renderRewind(root, { p: state.profile, lad: ladder() }, nav); break;
     case 'chapter': renderChapter(root, { p: state.profile, lad: ladder() }, nav); break;
+    case 'bank': renderBank(root, state.bank, nav); break;
     case 'journey': { const lad = ladder(); renderJourney(root, { p: state.profile, proj: proj(lad.rungs[Math.min(state.profile.chapter || 0, lad.rungs.length - 1)]), lad, flags: flags(), open: state.openStage }, nav); break; }
     case 'form': renderForm(root, s, nav); break;
     case 'result': renderResult(root, s, compute(), nav); break;

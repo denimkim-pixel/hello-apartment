@@ -485,3 +485,18 @@ body[data-screen=chapter] .top .icon-btn { display: none; }
 .rung.owned { opacity: .6; } .rung.owned em { color: var(--good); }
 .rung.goal { border-color: var(--yellow); }
 .primary.wide { width: 100%; padding: 14px; border-radius: 14px; font-weight: 700; margin-top: 6px; }
+
+/* 은행 상담 */
+.bank-stage { border-radius: 20px; overflow: hidden; }
+.bank-stage svg { width: 100%; height: auto; display: block; }
+.bank-d { margin-top: 10px; min-height: 96px; }
+.bank-d small { display: block; font-size: 12px; color: #4A6FB5; font-weight: 700; margin-bottom: 2px; }
+.bank-d p b { color: #C0392B; }
+.opts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.opt { text-align: left; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 2px solid var(--purple); font-size: 16px; font-weight: 600; }
+.opt::before { content: '▶ '; color: var(--purple); }
+.opt:active { background: var(--purple); color: var(--bg); }
+.me-row { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-top: 8px; color: var(--muted); font-size: 13px; }
+.docs { margin: 0; padding-left: 18px; } .docs li { font-size: 14.5px; color: var(--sub); margin-bottom: 6px; }
+.bank .b-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.bank .b-top b { font-family: var(--mono); font-size: 28px; color: var(--yellow); }

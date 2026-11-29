@@ -34,9 +34,9 @@ export const STAGES = [
   { n: 5, key: 'pick', emoji: '🛒', title: '후보 압축', story: '2~3채로 좁혀 영수증을 나란히 봐요.',
     quests: [['cart2', '장바구니에 2채 이상 담기', 'map'], ['cmp', '비교표 보기', 'cart']] },
   { n: 6, key: 'buy', emoji: '✍️', title: '사기', story: '허가 → 계약 → 신고 → 잔금, 순서대로.',
-    quests: [['buyDate', '허가 신청일·잔금일 넣어 일정표 만들기', 'buy'], ['buyHalf', '사기 체크리스트 절반 체크', 'buy']] },
+    quests: [['bank', '🏦 은행 상담 롤플레잉 해 보기', 'bank'], ['buyDate', '허가 신청일·잔금일 넣어 일정표 만들기', 'buy'], ['buyHalf', '사기 체크리스트 절반 체크', 'buy']] },
   { n: 7, key: 'move', emoji: '🏡', title: '입주', story: '전입·실거주·처분 기한까지 챙겨요.',
-    quests: [['moveHalf', '입주 체크리스트 절반 체크', 'move']] },
+    quests: [['moveHalf', '입주 체크리스트 절반 체크', 'move'], ['decoNew', '🛋 새 집 꾸미기 (가구 3개 이상)', 'room']] },
 ];
 
 export function stageState(flags) {

@@ -1,7 +1,7 @@
 // 동글동글 캐릭터 (헬로 시리즈 오리지널)
 const SKIN = '#FFD9B8', BLUSH = '#FF9FA8';
 
-function person(x, y, s, { shirt, hair, long }) {
+export function person(x, y, s, { shirt, hair, long }) {
   const r = 15 * s;
   return `<g transform="translate(${x},${y})">
     <ellipse cx="0" cy="${34 * s}" rx="${16 * s}" ry="${4 * s}" fill="#0002"/>
