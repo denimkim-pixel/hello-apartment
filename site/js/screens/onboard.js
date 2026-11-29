@@ -134,3 +134,33 @@ export function renderRewind(root, { p, lad }, nav) {
     </section>`;
   setTimeout(() => nav.startGame(), 3600);
 }
+
+// 🪜 다음 칸(챕터) 시작
+export function renderChapter(root, { p, lad }, nav) {
+  const e = ENDINGS[p.ending] || ENDINGS.first;
+  const labels = rungLabels(lad.rungs.length);
+  const c = (p.chapter || 0) + 1;                // 새로 시작할 칸 번호
+  const emo = l => (l === '첫 집' ? '🏠' : l === '점프' ? '🪜' : e.emoji);
+  root.innerHTML = `
+    <section class="screen chapter">
+      <p class="pro-tag">CHAPTER ${c + 1}</p>
+      <div class="ch-hero">${cast(p.who, { w: 130 })}</div>
+      <h2>${emo(labels[c - 1])} ${labels[c - 1]} 입주 완료!</h2>
+      <p class="lead">다음 칸은 <b>${emo(labels[c])} ${labels[c]} ${won(lad.rungs[c])}</b>. 지금 집에서 2년 이상 살면(비과세 요건) 팔고 갈아탈 수 있어요.</p>
+      <label class="field"><span>지금 집 팔고 남을 돈 + 모은 돈<small>매도가 − 대출 잔액 − 중개비 + 예금·주식 (대략)</small></span>
+        <div class="num"><input type="number" inputmode="decimal" step="0.1" min="0" data-w value="${Math.round(p.wallet / EOK * 100) / 100}"><em>억</em></div></label>
+      <label class="field"><span>한 달에 모을 수 있는 돈<small>대출 상환하고 남는 돈</small></span>
+        <div class="num"><input type="number" inputmode="numeric" step="10" min="0" data-s value="${Math.round(p.monthlySave / MAN)}"><em>만원</em></div></label>
+      <div class="actions col">
+        <button class="primary" data-act="go">▶ CHAPTER ${c + 1} 시작</button>
+        <button class="ghost" data-act="back">← 아직 아니에요</button>
+      </div>
+      <p class="fine">새 챕터는 퀘스트와 체크리스트를 새로 시작해요. 장바구니·꾸민 집은 그대로 남아요.</p>
+    </section>`;
+  root.querySelector('[data-act="go"]').onclick = () => {
+    const w = (parseFloat(root.querySelector('[data-w]').value) || 0) * EOK;
+    const sv = (parseFloat(root.querySelector('[data-s]').value) || 0) * MAN;
+    nav.startChapter(w, sv);
+  };
+  root.querySelector('[data-act="back"]').onclick = () => nav.journey();
+}

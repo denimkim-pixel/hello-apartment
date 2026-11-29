@@ -7,7 +7,7 @@ import { renderRoom } from './screens/room.js';
 import { renderChecklist } from './screens/checklist.js';
 import { BUY, MOVE } from './data/procedures.js';
 import { renderSave, BUDGET_DEFAULT } from './screens/save.js';
-import { renderOnboard, renderPrologue, renderRewind, PROFILE_DEFAULT } from './screens/onboard.js';
+import { renderOnboard, renderPrologue, renderRewind, renderChapter, PROFILE_DEFAULT } from './screens/onboard.js';
 import { renderJourney, projection, STAGES } from './screens/journey.js';
 import { pickRungs, simulateLadder } from './calc/ladder.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
@@ -87,7 +87,7 @@ const mark = k => { if (!state.seen[k]) { state.seen[k] = true; save(); } };
 function ladder() {
   const p = state.profile || state.draft;
   const A = affordable({ ...FLOWS.afford.defaults, cash: p.wallet, income: p.income, firstHome: p.mode === 'afford' }).maxPrice;
-  const rungs = pickRungs(p.dream.price, A);
+  const rungs = p.rungs || pickRungs(p.dream.price, A);   // 게임 시작 때 정한 사다리는 고정
   const sim = simulateLadder({ wallet: p.wallet, monthlySave: p.monthlySave, income: p.income, rungs, area: p.dream.area, years: 30, ratePct: 4.5,
     growthPct: state.plan.growthPct ?? 2, raisePct: state.plan.raisePct ?? 3, returnPct: state.plan.returnPct ?? 3, firstHome: p.mode === 'afford' });
   return { rungs, hits: sim.hits };
@@ -101,6 +101,7 @@ function startGame() {
   state.saved[m] = { ...(state.saved[m] || {}), income: p.income,
     ...(m === 'afford' ? { cash: p.wallet, firstHome: true, targetPrice: p.dream.price, area: p.dream.area } : {}) };
   const lad = ladder();
+  p.rungs = lad.rungs; p.chapter = 0;
   state.cart = state.cart.filter(x => !['dream', 'first', 'end'].includes(x.id));
   const endItem = { id: 'end', name: '🏁 엔딩 집', price: lad.rungs[lad.rungs.length - 1], area: p.dream.area, cmp: true };
   if (lad.rungs.length > 1) state.cart.unshift({ id: 'first', name: '🏠 첫 집 목표', price: lad.rungs[0], area: p.dream.area, cmp: true }, endItem);
@@ -122,6 +123,16 @@ const nav = {
   rewind() { state.screen = 'rewind'; render(); },
   startGame() { startGame(); state.screen = 'journey'; render(); },
   journey() { state.screen = state.profile ? 'journey' : 'onboard'; render(); },
+  nextChapter() { state.screen = 'chapter'; render(); },
+  startChapter(wallet, monthlySave) {
+    const p = state.profile;
+    Object.assign(p, { chapter: (p.chapter || 0) + 1, wallet, monthlySave, mode: 'tradeup' });
+    const d = n => { const t = new Date(); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); };
+    Object.assign(state, { seen: {}, checks: {}, dates: { permit: d(30), close: d(90) }, openStage: null, mode: 'tradeup', budget: null });
+    state.plan = { ...state.plan, on: {} };
+    prevFlags = null;
+    save(); state.screen = 'journey'; render();
+  },
   openStage(i) { state.openStage = state.openStage === i ? null : i; render(false); },
   go(t) {
     if (t === 'map') nav.openMap(false);
@@ -247,7 +258,8 @@ function render(top = true) {
     case 'onboard': renderOnboard(root, { step: state.obStep, p: state.draft }, nav); break;
     case 'prologue': renderPrologue(root, { p: state.profile, lad: ladder() }, nav); break;
     case 'rewind': renderRewind(root, { p: state.profile, lad: ladder() }, nav); break;
-    case 'journey': { const lad = ladder(); renderJourney(root, { p: state.profile, proj: proj(lad.rungs[0]), lad, flags: flags(), open: state.openStage }, nav); break; }
+    case 'chapter': renderChapter(root, { p: state.profile, lad: ladder() }, nav); break;
+    case 'journey': { const lad = ladder(); renderJourney(root, { p: state.profile, proj: proj(lad.rungs[Math.min(state.profile.chapter || 0, lad.rungs.length - 1)]), lad, flags: flags(), open: state.openStage }, nav); break; }
     case 'form': renderForm(root, s, nav); break;
     case 'result': renderResult(root, s, compute(), nav); break;
     case 'cart': renderCart(root, { mode: calcMode(), values: values(), cart: state.cart, sel: state.cartSel, tab: state.cartTab }, nav); break;
@@ -274,7 +286,8 @@ function render(top = true) {
   }
   updateBadge();
   const fab = document.getElementById('fab');
-  fab.hidden = !state.profile || ['journey', 'onboard', 'prologue', 'rewind'].includes(state.screen);
+  fab.hidden = !state.profile || ['journey', 'onboard', 'prologue', 'rewind', 'chapter'].includes(state.screen);
+  if (['journey', 'chapter', 'prologue', 'rewind', 'onboard'].includes(state.screen)) { clearTimeout(toastT); document.getElementById('toast').hidden = true; }
   questToast();
   window.scrollTo(0, top ? 0 : y);
 }

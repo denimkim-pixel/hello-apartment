@@ -477,3 +477,11 @@ main { padding-bottom: 90px; }
 .quests button.again { background: var(--card2); color: var(--sub); border: 1px solid var(--line2); }
 .rtabs { grid-template-columns: repeat(3, 1fr); margin-bottom: 10px; }
 .tile.hole { aspect-ratio: auto; background: transparent; border: 2px dashed var(--line2); color: var(--muted); font-weight: 700; }
+body[data-screen=chapter] .top .icon-btn { display: none; }
+.chapter { text-align: center; }
+.chapter .field { text-align: left; margin-top: 10px; }
+.ch-hero { display: inline-block; border-radius: 50%; background: radial-gradient(#FFF6DA, #CDEBD9); padding: 8px; animation: hop 1.2s ease-in-out infinite; }
+.chapter .lead b { color: var(--yellow); }
+.rung.owned { opacity: .6; } .rung.owned em { color: var(--good); }
+.rung.goal { border-color: var(--yellow); }
+.primary.wide { width: 100%; padding: 14px; border-radius: 14px; font-weight: 700; margin-top: 6px; }

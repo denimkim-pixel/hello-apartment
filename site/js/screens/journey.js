@@ -56,8 +56,11 @@ export function renderJourney(root, { p, proj, lad, flags, open }, nav) {
   const ey = yearAfter(lad.hits[n]);
   const far = !ey || ey - new Date().getFullYear() > 30;
   const emo = l => (l === '첫 집' ? '🏠' : l === '점프' ? '🪜' : e.emoji);
-  const rungs = [['🧳', '지금', null, new Date().getFullYear()], ...lad.rungs.map((pr, i) => [emo(labels[i]), labels[i], pr, yearAfter(lad.hits[i + 1])])];
-  const ladder = `<div class="ladder">${rungs.map(([em, t, pr, yy], i) => `<div class="rung ${i === 0 ? 'now' : ''} ${i === 3 ? 'flag' : ''}"><span>${em}</span><b>${t}</b><em>${pr ? won(pr) : won(p.wallet)}</em><small>${i === n && far ? '먼 꿈' : yy ? yy + '년' : '—'}</small></div>`).join('<i class="arrow">›</i>')}</div>`;
+  const ch = Math.min(p.chapter || 0, n - 1);   // 지금 향하는 칸
+  const goalYear = ch > 0 && proj.months !== Infinity && proj.months <= 600 ? yearAfter(proj.months) : null;
+  const rungs = [['🧳', '시작', null, new Date().getFullYear()], ...lad.rungs.map((pr, i) => [emo(labels[i]), labels[i], pr,
+    i < ch ? null : ch > 0 ? (i === ch ? goalYear : null) : yearAfter(lad.hits[i + 1])])];
+  const ladder = `<div class="ladder">${rungs.map(([em, t, pr, yy], i) => `<div class="rung ${i === 0 ? 'now' : ''} ${i === 3 ? 'flag' : ''}"><span>${em}</span><b>${t}</b><em>${pr ? won(pr) : (ch === 0 ? won(p.wallet) : '✓')}</em><small>${i > 0 && i <= ch ? '입주 ✓' : i === n && far && ch === 0 ? '먼 꿈' : yy ? yy + '년' : '—'}</small></div>`).join('<i class="arrow">›</i>')}</div>`;
 
   const nodes = STAGES.map((s, i) => {
     const state = done[i] ? 'done' : i === current ? 'now' : i < current ? 'done' : 'lock';
@@ -77,14 +80,16 @@ export function renderJourney(root, { p, proj, lad, flags, open }, nav) {
     <section class="screen journey">
       <div class="hud card">
         ${ladder}
-        <div class="hud-top"><span class="lv">Lv.${lv}</span><b>다음 목표: ${emo(labels[0])} ${labels[0]} ${won(lad.rungs[0])}</b>
+        <div class="hud-top"><span class="lv">Lv.${lv}</span><b>${n > 1 ? `CH.${ch + 1} · ` : ''}다음 목표: ${emo(labels[ch])} ${labels[ch]} ${won(lad.rungs[ch])}</b>
           <button class="link" data-act="replay">🎬 프롤로그</button></div>
         <div class="gauge"><i style="width:${Math.round(proj.gauge * 100)}%"></i><span>내집 게이지 ${Math.round(proj.gauge * 100)}%</span></div>
         <div class="hud-row"><span>모은 돈 <b>${won(p.wallet)}</b></span><span>필요한 현금 <b>${won(proj.need)}</b></span></div>
-        <div class="hud-dday">${(() => { const m = lad.hits[1]; return m === 1 ? `🎉 ${labels[0]}, 지금 바로 살 수 있어요!` : m ? `📅 ${labels[0]}까지 <b>${m < 12 ? m + '개월' : (m / 12).toFixed(1) + '년'}</b> · ${yearAfter(m)}년 예상` : '📅 목표를 조금 낮춰 보면 길이 보여요'; })()}</div>
-        ${n > 1 ? `<p class="hud-end">🏁 엔딩 ${e.title} · ${far ? '천천히 가는 먼 꿈이에요' : `${ey}년쯤 도착`} · 사다리 ${n}칸</p>` : `<p class="hud-end">🏁 바로 엔딩으로 가는 한 칸짜리 사다리예요</p>`}
+        <div class="hud-dday">${(() => { const m = ch === 0 ? lad.hits[1] : proj.months; if (ch > 0) return m === 0 ? `🎉 ${labels[ch]}, 지금 바로 갈아탈 수 있어요!` : m !== Infinity && m <= 600 ? `📅 ${labels[ch]}까지 <b>${m < 12 ? m + '개월' : (m / 12).toFixed(1) + '년'}</b> · ${yearAfter(m)}년 예상 (2년 실거주 후)` : '📅 목표를 조금 낮춰 보면 길이 보여요'; return m === 1 ? `🎉 ${labels[0]}, 지금 바로 살 수 있어요!` : m ? `📅 ${labels[0]}까지 <b>${m < 12 ? m + '개월' : (m / 12).toFixed(1) + '년'}</b> · ${yearAfter(m)}년 예상` : '📅 목표를 조금 낮춰 보면 길이 보여요'; })()}</div>
+        ${n > 1 && ch < n - 1 ? `<p class="hud-end">🏁 엔딩 ${e.title} · ${ch === 0 ? (far ? '천천히 가는 먼 꿈이에요' : `${ey}년쯤 도착`) : '한 칸씩 올라가는 중'} · 사다리 ${n}칸</p>` : n > 1 ? `<p class="hud-end">🏁 마지막 칸! 엔딩 ${e.title}</p>` : `<p class="hud-end">🏁 바로 엔딩으로 가는 한 칸짜리 사다리예요</p>`}
       </div>
-      ${current >= STAGES.length ? `<div class="card win"><p class="big-emoji">🎉</p><b>${labels[0]} 입주까지 모든 단계 클리어!</b><p>${n > 1 ? `다음 칸은 ${emo(labels[1])} ${labels[1]} ${won(lad.rungs[1])}. 2년 실거주를 채우는 동안 다시 모아요.` : '엔딩 도착! 이제 이 집에서의 생활을 즐겨요.'}</p></div>` : ''}
+      ${current >= STAGES.length ? `<div class="card win"><p class="big-emoji">🎉</p><b>${labels[ch]} 입주까지 모든 단계 클리어!</b>${ch < n - 1
+        ? `<p>다음 칸은 ${emo(labels[ch + 1])} ${labels[ch + 1]} ${won(lad.rungs[ch + 1])}.</p><button class="primary wide" data-act="nextch">🪜 다음 칸 시작</button>`
+        : `<p>🏁 엔딩 도착! ${esc(e.title)}의 꿈을 이뤘어요.</p><button class="primary wide" data-act="replay2">🎬 엔딩 다시 보기</button>`}</div>` : ''}
       <div class="path">${nodes}</div>
       <p class="fine">숫자는 기초 정보로 계산한 대략값이에요 · Lv.2에서 정밀 계산 <button class="link" data-act="reset">처음부터 다시</button></p>
     </section>`;
@@ -92,5 +97,7 @@ export function renderJourney(root, { p, proj, lad, flags, open }, nav) {
   root.querySelectorAll('[data-go]').forEach(b => (b.onclick = e => { e.stopPropagation(); nav.go(b.dataset.go); }));
   root.querySelectorAll('[data-stage]').forEach(n => (n.onclick = () => nav.openStage(+n.dataset.stage)));
   root.querySelector('[data-act="replay"]').onclick = () => nav.prologue();
+  root.querySelector('[data-act="nextch"]')?.addEventListener('click', () => nav.nextChapter());
+  root.querySelector('[data-act="replay2"]')?.addEventListener('click', () => nav.prologue());
   root.querySelector('[data-act="reset"]').onclick = () => nav.resetProfile();
 }
