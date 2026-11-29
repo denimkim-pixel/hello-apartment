@@ -7,6 +7,7 @@ import { renderRoom } from './screens/room.js';
 import { renderSave, BUDGET_DEFAULT } from './screens/save.js';
 import { renderOnboard, renderPrologue, renderRewind, PROFILE_DEFAULT } from './screens/onboard.js';
 import { renderJourney, projection } from './screens/journey.js';
+import { pickRungs, simulateLadder } from './calc/ladder.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
 import { COMPLEXES } from './data/sample.js';
 import { tradeUp, affordable, tradeUpMax, gapFor } from './calc/plan.js';
@@ -66,7 +67,7 @@ let fidN = Date.now();
 // 퀘스트 체크
 function flags() {
   const f = { ...state.seen };
-  const mine = state.cart.filter(x => x.id !== 'dream').length;
+  const mine = state.cart.filter(x => !['first', 'end'].includes(x.id)).length;
   f.cart1 = mine >= 1;
   f.cart2 = mine >= 2;
   f.deco = Object.values(state.rooms).some(l => l.length > 0);
@@ -75,7 +76,15 @@ function flags() {
   return f;
 }
 const mark = k => { if (!state.seen[k]) { state.seen[k] = true; save(); } };
-const proj = () => projection(state.profile || state.draft, FLOWS.afford.defaults);
+function ladder() {
+  const p = state.profile || state.draft;
+  const A = affordable({ ...FLOWS.afford.defaults, cash: p.wallet, income: p.income, firstHome: p.mode === 'afford' }).maxPrice;
+  const rungs = pickRungs(p.dream.price, A);
+  const sim = simulateLadder({ wallet: p.wallet, monthlySave: p.monthlySave, income: p.income, rungs, area: p.dream.area, years: 30, ratePct: 4.5,
+    growthPct: state.plan.growthPct ?? 2, raisePct: state.plan.raisePct ?? 3, returnPct: state.plan.returnPct ?? 3, firstHome: p.mode === 'afford' });
+  return { rungs, hits: sim.hits };
+}
+const proj = (price) => projection(state.profile || state.draft, FLOWS.afford.defaults, price);
 
 function startGame() {
   const p = state.profile;
@@ -83,9 +92,11 @@ function startGame() {
   state.mode = m;
   state.saved[m] = { ...(state.saved[m] || {}), income: p.income,
     ...(m === 'afford' ? { cash: p.wallet, firstHome: true, targetPrice: p.dream.price, area: p.dream.area } : {}) };
-  state.cart = state.cart.filter(x => x.id !== 'dream');
-  state.cart.unshift({ id: 'dream', name: '꿈의 집', price: p.dream.price, area: p.dream.area, cmp: true });
-  state.cartSel = 'dream';
+  const lad = ladder();
+  state.cart = state.cart.filter(x => !['dream', 'first', 'end'].includes(x.id));
+  state.cart.unshift({ id: 'first', name: '🏠 첫 집 목표', price: lad.rungs[0], area: p.dream.area, cmp: true },
+    { id: 'end', name: '🏁 엔딩 집', price: lad.rungs[2], area: p.dream.area, cmp: true });
+  state.cartSel = 'first';
   const spend = Object.values(state.plan.spend).reduce((a, b) => a + b, 0) * MAN;
   state.plan = { ...state.plan, income: p.monthlySave + spend };
   state.budget = affordable({ ...FLOWS.afford.defaults, cash: p.wallet, income: p.income, firstHome: m === 'afford' }).maxPrice;
@@ -187,9 +198,9 @@ function render(top = true) {
   const ex = { budget: state.budget, size: state.size, gu: state.gu, filters: state.filters, inCart };
   switch (state.screen) {
     case 'onboard': renderOnboard(root, { step: state.obStep, p: state.draft }, nav); break;
-    case 'prologue': renderPrologue(root, { p: state.profile, proj: proj() }, nav); break;
-    case 'rewind': renderRewind(root, { p: state.profile, proj: proj() }, nav); break;
-    case 'journey': renderJourney(root, { p: state.profile, proj: proj(), flags: flags() }, nav); break;
+    case 'prologue': renderPrologue(root, { p: state.profile, lad: ladder() }, nav); break;
+    case 'rewind': renderRewind(root, { p: state.profile, lad: ladder() }, nav); break;
+    case 'journey': { const lad = ladder(); renderJourney(root, { p: state.profile, proj: proj(lad.rungs[0]), lad, flags: flags() }, nav); break; }
     case 'form': renderForm(root, s, nav); break;
     case 'result': renderResult(root, s, compute(), nav); break;
     case 'cart': renderCart(root, { mode: calcMode(), values: values(), cart: state.cart, sel: state.cartSel, tab: state.cartTab }, nav); break;

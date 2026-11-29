@@ -3,14 +3,16 @@ import { won, esc } from '../format.js';
 import { cast, HOUSEHOLD } from '../chars.js';
 import { affordable } from '../calc/plan.js';
 import { monthsTo } from './save.js';
+import { ENDINGS } from '../data/endings.js';
+import { yearAfter } from '../calc/ladder.js';
 
 // 프로필만으로 대략 D-day
-export function projection(p, defaults) {
-  const r = affordable({ ...defaults, cash: p.wallet, income: p.income, targetPrice: p.dream.price, area: p.dream.area, firstHome: p.mode === 'afford' });
+export function projection(p, defaults, price = p.dream.price) {
+  const r = affordable({ ...defaults, cash: p.wallet, income: p.income, targetPrice: price, area: p.dream.area, firstHome: p.mode === 'afford' });
   const t = r.target;
   const shortage = Math.max(0, -t.gap);
-  const share = Math.max(0, 1 - t.loan.amount / p.dream.price);
-  const months = monthsTo(shortage, p.monthlySave, p.dream.price, 3, 2, share);
+  const share = Math.max(0, 1 - t.loan.amount / price);
+  const months = monthsTo(shortage, p.monthlySave, price, 3, 2, share);
   const need = t.buy.total - t.loan.amount;
   return { shortage, months, need, loan: t.loan.amount, gauge: need > 0 ? Math.min(1, p.wallet / need) : 1 };
 }
@@ -19,12 +21,14 @@ export const yearOf = m => (m === Infinity || m > 360 ? null : new Date(new Date
 
 // 단계 정의: 퀘스트는 진행 상태(flags)로 자동 체크
 export const STAGES = [
+  { n: 0, key: 'live', emoji: '🧳', title: '거주하기', story: '지금 사는 곳에서 버티며 모을 준비를 해요.',
+    quests: [['budget', '지금 주거비·한 달 살림 적어 보기', 'save']] },
   { n: 1, key: 'dream', emoji: '✨', title: '꿈꾸기', story: '어떤 집에서 살고 싶은지 구경부터 해요.',
     quests: [['cart1', '마음에 드는 집 1채 장바구니에 담기', 'map'], ['deco', '담은 집 꾸며 보기', 'cart']] },
   { n: 2, key: 'money', emoji: '💰', title: '내 돈 파악', story: '대출이 얼마나 나오는지 정확히 알아봐요.',
     quests: [['calc', '내 돈·대출 정밀 계산하기', 'calc']] },
   { n: 3, key: 'save', emoji: '📅', title: '모으기', story: '한 달 수입·지출로 D-day를 만들어요.',
-    quests: [['budget', '한 달 수입·지출 적어 보기', 'save'], ['belt', '허리띠 챌린지 1개 도전', 'save']] },
+    quests: [['belt', '허리띠 챌린지 1개 도전', 'save']] },
   { n: 4, key: 'study', emoji: '🔍', title: '지역 공부', story: '여러 동네의 가격 흐름을 비교해요.',
     quests: [['gu3', '구 3곳 둘러보기', 'map'], ['cx', '단지 가격 체력 확인하기', 'map']] },
   { n: 5, key: 'pick', emoji: '🛒', title: '후보 압축', story: '2~3채로 좁혀 영수증을 나란히 봐요.',
@@ -40,11 +44,16 @@ export function stageState(flags) {
   return { done, current };
 }
 
-export function renderJourney(root, { p, proj, flags }, nav) {
+export function renderJourney(root, { p, proj, lad, flags }, nav) {
   const { done, current } = stageState(flags);
   const h = HOUSEHOLD[p.who];
   const y = yearOf(proj.months);
-  const lv = Math.min(current + 1, 7);
+  const lv = Math.min(current, 7);
+  const e = ENDINGS[p.ending] || ENDINGS.first;
+  const ey = yearAfter(lad.hits[3]);
+  const far = !ey || ey - new Date().getFullYear() > 30;
+  const rungs = [['🧳', '지금', null, new Date().getFullYear()], ['🏠', '첫 집', lad.rungs[0], yearAfter(lad.hits[1])], ['🪜', '점프', lad.rungs[1], yearAfter(lad.hits[2])], [e.emoji, '엔딩', lad.rungs[2], ey]];
+  const ladder = `<div class="ladder">${rungs.map(([em, t, pr, yy], i) => `<div class="rung ${i === 0 ? 'now' : ''} ${i === 3 ? 'flag' : ''}"><span>${em}</span><b>${t}</b><em>${pr ? won(pr) : won(p.wallet)}</em><small>${i === 3 && far ? '먼 꿈' : yy ? yy + '년' : '—'}</small></div>`).join('<i class="arrow">›</i>')}</div>`;
 
   const nodes = STAGES.map((s, i) => {
     const state = done[i] ? 'done' : i === current ? 'now' : i < current ? 'done' : 'lock';
@@ -61,11 +70,13 @@ export function renderJourney(root, { p, proj, flags }, nav) {
   root.innerHTML = `
     <section class="screen journey">
       <div class="hud card">
-        <div class="hud-top"><span class="lv">Lv.${lv}</span><b>${esc(h.mine)} ${won(p.dream.price)} · ${p.dream.area}㎡</b>
+        ${ladder}
+        <div class="hud-top"><span class="lv">Lv.${lv}</span><b>다음 목표: 🏠 첫 집 ${won(lad.rungs[0])}</b>
           <button class="link" data-act="replay">🎬 프롤로그</button></div>
         <div class="gauge"><i style="width:${Math.round(proj.gauge * 100)}%"></i><span>내집 게이지 ${Math.round(proj.gauge * 100)}%</span></div>
         <div class="hud-row"><span>모은 돈 <b>${won(p.wallet)}</b></span><span>필요한 현금 <b>${won(proj.need)}</b></span></div>
-        <div class="hud-dday">${proj.months === 0 ? '🎉 지금 바로 살 수 있어요!' : y ? `📅 지금 속도면 <b>${y}년</b>에 입주 (D-${Math.ceil(proj.months / 12)}년)` : (proj.months === Infinity ? '📅 지금 속도로는 아직 닿지 않아요' : `📅 지금 속도면 30년도 넘게 걸려요 — 레벨을 올려 당겨 봐요`)}</div>
+        <div class="hud-dday">${(() => { const m = lad.hits[1]; return m === 1 ? '🎉 첫 집, 지금 바로 살 수 있어요!' : m ? `📅 첫 집까지 <b>${m < 12 ? m + '개월' : (m / 12).toFixed(1) + '년'}</b> · ${yearAfter(m)}년 예상` : '📅 첫 집 목표를 조금 낮춰 보면 길이 보여요'; })()}</div>
+        <p class="hud-end">🏁 엔딩 ${e.title} · ${far ? '천천히 가는 먼 꿈이에요' : `${ey}년쯤 도착`}</p>
       </div>
       <div class="path">${nodes}</div>
       <p class="fine">숫자는 기초 정보로 계산한 대략값이에요 · Lv.2에서 정밀 계산 <button class="link" data-act="reset">처음부터 다시</button></p>
