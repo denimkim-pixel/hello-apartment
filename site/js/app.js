@@ -124,7 +124,20 @@ function startGame() {
 }
 
 let resetArmed = false;
+// 지도 예산 계산식: 이 가격의 집을 살 때 내 돈·대출·부대비용
+const LOCK_TXT = { ltv: '집값 비율(LTV)', cap: '가격대별 상한', dsr: '소득(DSR)', wanted: '희망액' };
+function budgetParts(price, size) {
+  const m = calcMode(), v = values(m);
+  if (m === 'tradeup') {
+    const r = tradeUp({ ...v, buyPrice: price, area: size });
+    return { cash: r.have, loan: r.loan.amount, costs: r.buy.total - price, gap: r.gap, lock: LOCK_TXT[r.loan.binding] };
+  }
+  const t = affordable({ ...v, targetPrice: price, area: size }).target;
+  return { cash: v.cash + (v.extraCash || 0), loan: t.loan.amount, costs: t.buy.total - price, gap: t.gap, lock: LOCK_TXT[t.loan.binding] };
+}
+
 const nav = {
+  budgetParts,
   // 게임 시작·여정
   setProfile(patch, silent) { state.draft = { ...state.draft, ...patch }; if (!silent) render(false); },
   onboardStep(i) { state.obStep = Math.max(0, i); render(); },

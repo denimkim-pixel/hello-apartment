@@ -8,8 +8,18 @@ const FIT_TXT = { in: '예산 안', near: '조금 넘음', out: '멀어요' };
 const sampleBanner = IS_SAMPLE ? '<p class="sample">예시 데이터예요. 실제 시세가 아니에요.</p>' : '';
 
 function budgetBar(budget, size, nav) {
+  const b = nav.budgetParts(budget, size);
+  const eq = `<div class="eq">
+      <div class="eq-i"><span>💰 내 돈</span><b>${won(b.cash)}</b></div><i>+</i>
+      <div class="eq-i"><span>🏦 대출</span><b>${won(b.loan)}</b></div><i>−</i>
+      <div class="eq-i"><span>🧾 부대비용</span><b>${won(b.costs)}</b></div>
+    </div>
+    <p class="eq-res ${b.gap >= 0 ? 'g' : 'b'}">${b.gap >= 0
+      ? (b.gap < 1e7 ? '딱 맞는 예산이에요' : `이 가격이면 <b>${won(b.gap)}</b> 남아요`)
+      : `이 가격이면 <b>${won(-b.gap)}</b> 모자라요`} · 대출은 ${esc(b.lock)}에 걸림</p>`;
   return `<div class="budget card">
-    <div class="b-top"><span>내 예산</span><b>${won(budget)}</b></div>
+    <div class="b-top"><span>살 수 있는 집값</span><b>${won(budget)}</b></div>
+    ${eq}
     <input type="range" min="3" max="30" step="0.1" value="${(budget / EOK).toFixed(1)}" data-budget aria-label="예산">
     <div class="seg">${[59, 84].map(a => `<button class="${a === size ? 'on' : ''}" data-size="${a}">${a}㎡</button>`).join('')}</div>
     <p class="note">${nav.budgetSource}</p></div>`;
