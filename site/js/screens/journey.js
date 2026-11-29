@@ -4,7 +4,7 @@ import { cast, HOUSEHOLD } from '../chars.js';
 import { affordable } from '../calc/plan.js';
 import { monthsTo } from './save.js';
 import { ENDINGS } from '../data/endings.js';
-import { yearAfter } from '../calc/ladder.js';
+import { yearAfter, rungLabels } from '../calc/ladder.js';
 
 // 프로필만으로 대략 D-day
 export function projection(p, defaults, price = p.dream.price) {
@@ -52,15 +52,17 @@ export function renderJourney(root, { p, proj, lad, flags, open }, nav) {
   const y = yearOf(proj.months);
   const lv = Math.min(current, 7);
   const e = ENDINGS[p.ending] || ENDINGS.first;
-  const ey = yearAfter(lad.hits[3]);
+  const n = lad.rungs.length, labels = rungLabels(n);
+  const ey = yearAfter(lad.hits[n]);
   const far = !ey || ey - new Date().getFullYear() > 30;
-  const rungs = [['🧳', '지금', null, new Date().getFullYear()], ['🏠', '첫 집', lad.rungs[0], yearAfter(lad.hits[1])], ['🪜', '점프', lad.rungs[1], yearAfter(lad.hits[2])], [e.emoji, '엔딩', lad.rungs[2], ey]];
-  const ladder = `<div class="ladder">${rungs.map(([em, t, pr, yy], i) => `<div class="rung ${i === 0 ? 'now' : ''} ${i === 3 ? 'flag' : ''}"><span>${em}</span><b>${t}</b><em>${pr ? won(pr) : won(p.wallet)}</em><small>${i === 3 && far ? '먼 꿈' : yy ? yy + '년' : '—'}</small></div>`).join('<i class="arrow">›</i>')}</div>`;
+  const emo = l => (l === '첫 집' ? '🏠' : l === '점프' ? '🪜' : e.emoji);
+  const rungs = [['🧳', '지금', null, new Date().getFullYear()], ...lad.rungs.map((pr, i) => [emo(labels[i]), labels[i], pr, yearAfter(lad.hits[i + 1])])];
+  const ladder = `<div class="ladder">${rungs.map(([em, t, pr, yy], i) => `<div class="rung ${i === 0 ? 'now' : ''} ${i === 3 ? 'flag' : ''}"><span>${em}</span><b>${t}</b><em>${pr ? won(pr) : won(p.wallet)}</em><small>${i === n && far ? '먼 꿈' : yy ? yy + '년' : '—'}</small></div>`).join('<i class="arrow">›</i>')}</div>`;
 
   const nodes = STAGES.map((s, i) => {
     const state = done[i] ? 'done' : i === current ? 'now' : i < current ? 'done' : 'lock';
     const qs = s.quests.map(([k, label, go]) => `<li class="${flags[k] ? 'ok' : ''}"><span>${flags[k] ? '✅' : '⬜'} ${label}</span>
-      ${flags[k] ? '' : `<button data-go="${go}">하러 가기</button>`}</li>`).join('');
+      <button class="${flags[k] ? 'again' : ''}" data-go="${go}">${flags[k] ? '다시 보기' : '하러 가기'}</button></li>`).join('');
     return `<div class="node ${state} ${i % 2 ? 'r' : 'l'} ${i === open ? 'open' : ''}" data-stage="${i}">
       <div class="bubble">${state === 'done' ? '⭐' : state === 'lock' ? '🔒' : s.emoji}<small>Lv.${s.n}</small></div>
       <div class="ncard">
@@ -75,14 +77,14 @@ export function renderJourney(root, { p, proj, lad, flags, open }, nav) {
     <section class="screen journey">
       <div class="hud card">
         ${ladder}
-        <div class="hud-top"><span class="lv">Lv.${lv}</span><b>다음 목표: 🏠 첫 집 ${won(lad.rungs[0])}</b>
+        <div class="hud-top"><span class="lv">Lv.${lv}</span><b>다음 목표: ${emo(labels[0])} ${labels[0]} ${won(lad.rungs[0])}</b>
           <button class="link" data-act="replay">🎬 프롤로그</button></div>
         <div class="gauge"><i style="width:${Math.round(proj.gauge * 100)}%"></i><span>내집 게이지 ${Math.round(proj.gauge * 100)}%</span></div>
         <div class="hud-row"><span>모은 돈 <b>${won(p.wallet)}</b></span><span>필요한 현금 <b>${won(proj.need)}</b></span></div>
-        <div class="hud-dday">${(() => { const m = lad.hits[1]; return m === 1 ? '🎉 첫 집, 지금 바로 살 수 있어요!' : m ? `📅 첫 집까지 <b>${m < 12 ? m + '개월' : (m / 12).toFixed(1) + '년'}</b> · ${yearAfter(m)}년 예상` : '📅 첫 집 목표를 조금 낮춰 보면 길이 보여요'; })()}</div>
-        <p class="hud-end">🏁 엔딩 ${e.title} · ${far ? '천천히 가는 먼 꿈이에요' : `${ey}년쯤 도착`}</p>
+        <div class="hud-dday">${(() => { const m = lad.hits[1]; return m === 1 ? `🎉 ${labels[0]}, 지금 바로 살 수 있어요!` : m ? `📅 ${labels[0]}까지 <b>${m < 12 ? m + '개월' : (m / 12).toFixed(1) + '년'}</b> · ${yearAfter(m)}년 예상` : '📅 목표를 조금 낮춰 보면 길이 보여요'; })()}</div>
+        ${n > 1 ? `<p class="hud-end">🏁 엔딩 ${e.title} · ${far ? '천천히 가는 먼 꿈이에요' : `${ey}년쯤 도착`} · 사다리 ${n}칸</p>` : `<p class="hud-end">🏁 바로 엔딩으로 가는 한 칸짜리 사다리예요</p>`}
       </div>
-      ${current >= STAGES.length ? `<div class="card win"><p class="big-emoji">🎉</p><b>첫 집 입주까지 모든 단계 클리어!</b><p>다음 칸은 🪜 점프 ${won(lad.rungs[1])}. 2년 실거주를 채우는 동안 다시 모아요.</p></div>` : ''}
+      ${current >= STAGES.length ? `<div class="card win"><p class="big-emoji">🎉</p><b>${labels[0]} 입주까지 모든 단계 클리어!</b><p>${n > 1 ? `다음 칸은 ${emo(labels[1])} ${labels[1]} ${won(lad.rungs[1])}. 2년 실거주를 채우는 동안 다시 모아요.` : '엔딩 도착! 이제 이 집에서의 생활을 즐겨요.'}</p></div>` : ''}
       <div class="path">${nodes}</div>
       <p class="fine">숫자는 기초 정보로 계산한 대략값이에요 · Lv.2에서 정밀 계산 <button class="link" data-act="reset">처음부터 다시</button></p>
     </section>`;

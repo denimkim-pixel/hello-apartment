@@ -6,11 +6,21 @@ import { buyCosts, brokerFee } from './buy.js';
 
 const round = (v, step = 0.5 * EOK) => Math.round(v / step) * step;
 
-/** 엔딩 가격에서 1·2단계 가격 정하기 (오늘 가격 기준) */
+/** 엔딩까지 사다리 칸 정하기 (오늘 가격 기준) — 지금 살 수 있는 집값(affordNow)이 크면 칸이 줄어요
+ *  지금 바로 엔딩 가능 → [엔딩] / 엔딩의 45% 이상 가능 → [첫 집, 엔딩] / 그 밖 → [첫 집, 점프, 엔딩] */
 export function pickRungs(endPrice, affordNow) {
-  const p1 = round(Math.min(endPrice * 0.5, Math.max(endPrice * 0.3, affordNow * 1.1)));
+  if (affordNow >= endPrice) return [endPrice];
+  if (affordNow >= endPrice * 0.45) {
+    const p1 = round(Math.min(endPrice * 0.8, Math.max(affordNow * 1.05, endPrice * 0.55)));
+    return p1 < endPrice - 0.5 * EOK ? [p1, endPrice] : [endPrice];
+  }
+  const p1 = round(Math.max(endPrice * 0.3, affordNow * 1.1));
   const p2 = round(Math.sqrt(p1 * endPrice));
   return [p1, Math.max(p2, p1 + 0.5 * EOK), endPrice];
+}
+
+export function rungLabels(n) {
+  return n === 1 ? ['엔딩'] : n === 2 ? ['첫 집', '엔딩'] : ['첫 집', '점프', '엔딩'];
 }
 
 /**
@@ -27,9 +37,10 @@ export function simulateLadder(a) {
     return { need: buyCosts({ price: p, area: a.area, legal: 3e6, moving: 3e6 }).total - loan, loan };
   };
 
+  const n = a.rungs.length;
   let cash = a.wallet, k = 0, held = 0, debt = 0;
-  const hits = [0, null, null, null];
-  for (let m = 1; m <= 600 && k < 3; m++) {
+  const hits = [0, ...a.rungs.map(() => null)];
+  for (let m = 1; m <= 600 && k < n; m++) {
     cash = cash * (1 + r) + a.monthlySave * Math.pow(1 + raise, Math.floor((m - 1) / 12));
     held++;
     if (k === 0) {

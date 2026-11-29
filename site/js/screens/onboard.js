@@ -4,7 +4,7 @@ import { EOK, MAN } from '../rules-2026.js';
 import { cast, HOUSEHOLD } from '../chars.js';
 import { sceneSVG } from './room.js';
 import { ENDINGS, sceneOutside, sceneKey } from '../data/endings.js';
-import { yearAfter } from '../calc/ladder.js';
+import { yearAfter, rungLabels } from '../calc/ladder.js';
 import { popSound } from '../sfx.js';
 
 export const PROFILE_DEFAULT = { who: 'couple', mode: 'afford', ending: 'first', dream: { price: 9 * EOK, area: 59 }, wallet: 1 * EOK, income: 7000 * MAN, monthlySave: 150 * MAN };
@@ -73,7 +73,7 @@ export function renderOnboard(root, { step, p }, nav) {
 // 🎬 프롤로그: 엔딩 스토리보드 3장면
 export function renderPrologue(root, { p, lad }, nav) {
   const e = ENDINGS[p.ending] || ENDINGS.first;
-  const y = yearAfter(lad.hits[3]);
+  const y = yearAfter(lad.hits[lad.rungs.length]);
   const h = HOUSEHOLD[p.who];
   const when = y && y - new Date().getFullYear() <= 30 ? `${y}년 봄.` : '언젠가, 어느 봄날.';
   const scenes = [
@@ -122,15 +122,15 @@ export function renderPrologue(root, { p, lad }, nav) {
 export function renderRewind(root, { p, lad }, nav) {
   const e = ENDINGS[p.ending] || ENDINGS.first;
   const yr = k => yearAfter(lad.hits[k]);
-  const rows = [
-    [3, `${e.emoji} 엔딩`, lad.rungs[2]], [2, '🪜 점프', lad.rungs[1]], [1, '🏠 첫 집', lad.rungs[0]], [0, '🧳 지금: 전월세', null],
-  ];
+  const labels = rungLabels(lad.rungs.length);
+  const emo = l => (l === '첫 집' ? '🏠' : l === '점프' ? '🪜' : e.emoji);
+  const rows = [...lad.rungs.map((pr, i) => [i + 1, `${emo(labels[i])} ${labels[i]}`, pr]).reverse(), [0, '🧳 지금', null]];
   root.innerHTML = `
     <section class="screen rewind">
       <div class="vhs">◀◀ REWIND</div>
       <ol class="rw-ladder">${rows.map(([k, label, price], idx) => `
         <li style="--d:${idx * 0.55}s"><b>${label}</b><span>${price ? won(price) : won(p.wallet) + ' 보유'}</span><em>${k === 0 ? `${new Date().getFullYear()}년` : yr(k) && yr(k) - new Date().getFullYear() <= 30 ? `${yr(k)}년` : '먼 꿈'}</em></li>`).join('')}</ol>
-      <p class="rw-sub">한 칸씩 올라가요. 먼저 <b>첫 집</b>부터.</p>
+      <p class="rw-sub">${lad.rungs.length > 1 ? `한 칸씩 올라가요. 먼저 <b>${labels[0]}</b>부터.` : '사다리 한 칸이면 돼요. 바로 <b>엔딩</b>으로!'}</p>
     </section>`;
   setTimeout(() => nav.startGame(), 3600);
 }

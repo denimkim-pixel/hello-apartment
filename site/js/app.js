@@ -21,7 +21,7 @@ const root = document.getElementById('app');
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, dates: state.dates, checks: state.checks, budget: state.budget, size: state.size, mode: state.mode }));
+    localStorage.setItem(KEY, JSON.stringify({ region: state.region, values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, dates: state.dates, checks: state.checks, budget: state.budget, size: state.size, mode: state.mode }));
   } catch { /* 저장 불가 환경 */ }
 };
 
@@ -43,6 +43,7 @@ const state = {
   budget: stored.budget || null,
   budgetFrom: stored.budget ? 'manual' : null,
   size: stored.size || 84,
+  region: stored.region || 'seoul',
   gu: null, complexId: null,
   filters: {},
 };
@@ -101,9 +102,10 @@ function startGame() {
     ...(m === 'afford' ? { cash: p.wallet, firstHome: true, targetPrice: p.dream.price, area: p.dream.area } : {}) };
   const lad = ladder();
   state.cart = state.cart.filter(x => !['dream', 'first', 'end'].includes(x.id));
-  state.cart.unshift({ id: 'first', name: '🏠 첫 집 목표', price: lad.rungs[0], area: p.dream.area, cmp: true },
-    { id: 'end', name: '🏁 엔딩 집', price: lad.rungs[2], area: p.dream.area, cmp: true });
-  state.cartSel = 'first';
+  const endItem = { id: 'end', name: '🏁 엔딩 집', price: lad.rungs[lad.rungs.length - 1], area: p.dream.area, cmp: true };
+  if (lad.rungs.length > 1) state.cart.unshift({ id: 'first', name: '🏠 첫 집 목표', price: lad.rungs[0], area: p.dream.area, cmp: true }, endItem);
+  else state.cart.unshift(endItem);
+  state.cartSel = state.cart[0].id;
   const spend = Object.values(state.plan.spend).reduce((a, b) => a + b, 0) * MAN;
   state.plan = { ...state.plan, income: p.monthlySave + spend };
   state.budget = affordable({ ...FLOWS.afford.defaults, cash: p.wallet, income: p.income, firstHome: m === 'afford' }).maxPrice;
@@ -197,6 +199,7 @@ const nav = {
     if (fromCalc || !state.budget) { state.budget = budgetFromCalc(); state.budgetFrom = 'calc'; }
     state.screen = 'map'; save(); render();
   },
+  setRegion(r) { state.region = r; save(); render(false); },
   openGu(gu) { state.gu = gu; const g = new Set(state.seen.gus || []); g.add(gu); state.seen.gus = [...g]; save(); state.screen = 'gu'; render(); },
   openComplex(id) { state.complexId = id; mark('cx'); state.screen = 'complex'; render(); },
   setBudget(b) { state.budget = b; state.budgetFrom = 'manual'; save(); render(); },
@@ -229,7 +232,7 @@ function render(top = true) {
   const y = window.scrollY;
   document.body.dataset.screen = state.screen;
   const s = { mode: state.mode, step: state.step, values: state.mode ? values() : null };
-  const ex = { budget: state.budget, size: state.size, gu: state.gu, filters: state.filters, inCart };
+  const ex = { budget: state.budget, size: state.size, gu: state.gu, filters: state.filters, inCart, region: state.region };
   switch (state.screen) {
     case 'onboard': renderOnboard(root, { step: state.obStep, p: state.draft }, nav); break;
     case 'prologue': renderPrologue(root, { p: state.profile, lad: ladder() }, nav); break;

@@ -1,5 +1,5 @@
 // 탐색: 서울 타일 지도 → 구별 단지 → 단지 상세. 모든 색은 "내 예산" 기준.
-import { GU, guComplexes, COMPLEXES, YEARS, IS_SAMPLE } from '../data/sample.js';
+import { REGIONS, tileByKey, guComplexes, COMPLEXES, YEARS, IS_SAMPLE } from '../data/sample.js';
 import { won, pct, esc } from '../format.js';
 import { EOK } from '../rules-2026.js';
 
@@ -25,34 +25,38 @@ function bindBudget(root, nav) {
 }
 
 // ── 1. 서울 지도 ──
-export function renderMap(root, { budget, size }, nav) {
+export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
   const key = size === 59 ? 'p59' : 'p84';
+  const R = REGIONS[region] || REGIONS.seoul;
   const counts = { in: 0, near: 0, out: 0 };
-  const tiles = GU.map(g => {
+  const tiles = R.tiles.map(g => {
     const f = fit(g[key], budget); counts[f]++;
-    return `<button class="tile ${f}" style="grid-column:${g.col + 1};grid-row:${g.row + 1}" data-gu="${g.name}">
+    return `<button class="tile ${f}" style="grid-column:${g.col + 1};grid-row:${g.row + 1}" data-gu="${g.key}">
       <span>${g.name}</span><b>${won(g[key])}</b></button>`;
   }).join('');
-  const inCx = COMPLEXES.filter(c => c.price[size] <= budget).length;
-  const cheapest = COMPLEXES.reduce((a, c) => (c.price[size] < a.price[size] ? c : a));
+  const regionCx = COMPLEXES.filter(c => c.gu.startsWith(region + ':'));
+  const inCx = regionCx.filter(c => c.price[size] <= budget).length;
+  const cheapest = regionCx.reduce((a, c) => (c.price[size] < a.price[size] ? c : a));
   const head = counts.in > 0
-    ? `<b>${counts.in}</b>개 구에서 대표 ${size}㎡가 예산 안 · 예시 단지 ${inCx}곳`
+    ? `<b>${counts.in}</b>개 ${region === 'gyeonggi' ? '시' : '구'}에서 대표 ${size}㎡가 예산 안 · 예시 단지 ${inCx}곳`
     : inCx > 0
       ? `대표가로는 아직이지만, 예산 안 예시 단지가 <b>${inCx}</b>곳 있어요`
-      : `가장 가까운 곳은 <b class="near-n">${esc(cheapest.gu)}</b> — ${won(cheapest.price[size] - budget)} 더 필요해요`;
+      : `가장 가까운 곳은 <b class="near-n">${esc(cheapest.guName)}</b> — ${won(cheapest.price[size] - budget)} 더 필요해요`;
 
   root.innerHTML = `
     <section class="screen explore">
-      <h2>🗺 내 돈으로 갈 수 있는 서울</h2>
+      <h2>🗺 내 돈으로 갈 수 있는 ${R.label}</h2>
+      <div class="seg rtabs">${Object.entries(REGIONS).map(([k, r]) => `<button class="${k === region ? 'on' : ''}" data-region="${k}">${r.label}</button>`).join('')}</div>
       ${budgetBar(budget, size, nav)}
       <div class="headline">${head}</div>
-      <div class="tilemap">${tiles}</div>
+      <div class="tilemap" style="grid-template-columns:repeat(${R.cols},minmax(0,1fr));grid-template-rows:repeat(${R.rows},1fr)">${tiles}${region === 'gyeonggi' ? '<button class="tile hole" style="grid-column:3 / span 2;grid-row:2" data-region="seoul">서울 →</button>' : ''}</div>
       <div class="legend"><span class="in">예산 안</span><span class="near">10% 이내 초과</span><span class="out">멀어요</span></div>
-      <p class="note center">구를 누르면 단지가 나와요 · 숫자는 ${size}㎡ 대표가</p>
+      <p class="note center">${region === 'gyeonggi' ? '시' : '구'}를 누르면 단지가 나와요 · 숫자는 ${size}㎡ 대표가</p>
       ${sampleBanner}
     </section>`;
   bindBudget(root, nav);
   root.querySelectorAll('[data-gu]').forEach(b => (b.onclick = () => nav.openGu(b.dataset.gu)));
+  root.querySelectorAll('[data-region]').forEach(b => (b.onclick = () => nav.setRegion(b.dataset.region)));
 }
 
 // 작은 추세선
@@ -93,8 +97,8 @@ export function renderGu(root, { budget, size, gu, filters, inCart }, nav) {
 
   root.innerHTML = `
     <section class="screen explore">
-      <p class="crumb"><button class="link" data-act="map">← 서울 지도</button></p>
-      <h2>${esc(gu)} · ${size}㎡</h2>
+      <p class="crumb"><button class="link" data-act="map">← ${REGIONS[(tileByKey(gu) || {}).region || 'seoul'].label} 지도</button></p>
+      <h2>${esc((tileByKey(gu) || { name: gu }).name)} · ${size}㎡</h2>
       ${budgetBar(budget, size, nav)}
       <div class="chips">${FILTERS.map(([k, label]) => `<button class="chip ${filters[k] ? 'on' : ''}" data-f="${k}">${label}</button>`).join('')}</div>
       <div class="cxlist">${rows}</div>
@@ -146,7 +150,7 @@ export function renderComplex(root, { budget, size, complex: c, gap, inCart }, n
 
   root.innerHTML = `
     <section class="screen explore">
-      <p class="crumb"><button class="link" data-act="gu">← ${esc(c.gu)}</button></p>
+      <p class="crumb"><button class="link" data-act="gu">← ${esc(c.guName)}</button></p>
       <h2>${esc(c.name)}</h2>
       <p class="lead">${size}㎡ · ${c.households.toLocaleString()}세대 · ${c.year}년 준공 · 역 ${c.walk}분</p>
       <div class="hero ${f === 'in' ? 'good' : 'bad'} compact">

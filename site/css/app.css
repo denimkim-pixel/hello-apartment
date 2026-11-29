@@ -474,3 +474,6 @@ main { padding-bottom: 90px; }
 .due.near { color: var(--yellow); } .due.late { color: var(--bad); }
 .win { text-align: center; border: 2px solid var(--gold); }
 .win b { font-size: 18px; color: var(--gold); } .win p { color: var(--sub); }
+.quests button.again { background: var(--card2); color: var(--sub); border: 1px solid var(--line2); }
+.rtabs { grid-template-columns: repeat(3, 1fr); margin-bottom: 10px; }
+.tile.hole { aspect-ratio: auto; background: transparent; border: 2px dashed var(--line2); color: var(--muted); font-weight: 700; }
