@@ -113,13 +113,13 @@ export function renderResult(root, { mode, values }, r, nav) {
       <p class="crumb">${mode === 'afford' ? '첫 집 결과' : '갈아타기 결과'}</p>
       ${mode === 'afford' ? affordHTML(values, r) : tradeupHTML(values, r)}
       <div class="actions col">
-        <button class="primary" data-act="card">🎬 방송용 카드</button>
+        <button class="primary" data-act="compare">⚖️ 후보 집 비교하기</button>
         <button class="ghost" data-act="edit">숫자 고치기</button>
         <button class="ghost" data-act="home">처음으로</button>
       </div>
       <p class="fine">참고용 계산이에요 · 규칙 기준일 ${RULES_AS_OF} · 세금은 세무사, 대출은 은행에서 꼭 확인하세요.</p>
     </section>`;
-  root.querySelector('[data-act="card"]').onclick = () => nav.card();
+  root.querySelector('[data-act="compare"]').onclick = () => nav.compare();
   root.querySelector('[data-act="edit"]').onclick = () => nav.edit();
   root.querySelector('[data-act="home"]').onclick = () => nav.home();
 }

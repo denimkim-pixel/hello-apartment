@@ -134,3 +134,27 @@ main { max-width: 520px; margin: 0 auto; padding: 18px 16px 48px; }
 .sq li { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); font-size: 18px; }
 .sq li b { font-family: var(--mono); }
 .sq-fine { margin: 0; font-size: 12px; color: var(--muted); }
+
+/* 후보 비교 */
+.cmp-row { display: grid; grid-template-columns: 6.5em 1fr auto; gap: 8px; align-items: center; padding: 6px 0; font-size: 16px; }
+.cmp-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-bar { height: 14px; background: var(--card2); border-radius: 7px; overflow: hidden; }
+.cmp-bar i { display: block; height: 100%; border-radius: 7px; }
+.cmp-row.good .cmp-bar i { background: var(--good); }
+.cmp-row.bad .cmp-bar i { background: var(--bad); }
+.cmp-val { font-family: var(--mono); min-width: 5.5em; text-align: right; }
+.cmp-row.good .cmp-val { color: var(--good); }
+.cmp-row.bad .cmp-val { color: var(--bad); }
+.scroll { overflow-x: auto; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 15px; }
+.cmp th { font-size: 14px; color: var(--yellow); text-align: right; padding: 4px 6px; white-space: nowrap; }
+.cmp td { text-align: right; padding: 8px 6px; border-top: 1px solid var(--line); font-family: var(--mono); white-space: nowrap; }
+.cmp td:first-child { text-align: left; font-family: inherit; color: var(--sub); }
+.cmp b.g { color: var(--good); } .cmp b.b { color: var(--bad); }
+.cands { display: flex; flex-direction: column; gap: 8px; }
+.cand { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,.9fr) auto; gap: 6px; align-items: center; }
+.cand input, .cand select { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--card2); border: 1px solid var(--line2); border-radius: 10px; padding: 10px 8px; }
+.cand .num input { font-family: var(--mono); }
+.cand .num em { min-width: auto; }
+.cand .x { background: none; border: 0; color: var(--muted); font-size: 18px; width: 36px; height: 44px; }
+.add { width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; }

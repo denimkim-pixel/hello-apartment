@@ -18,6 +18,3 @@ export const pct = (r, d = 1) => (r * 100).toFixed(d).replace(/\.0$/, '') + '%';
 export function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-
-// 금액 숨기기: 숫자를 ●로
-export const hide = s => s.replace(/[0-9]/g, '●');
