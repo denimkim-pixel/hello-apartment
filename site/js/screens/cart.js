@@ -121,7 +121,8 @@ export function renderCart(root, { mode, values: v, cart, sel, tab }, nav) {
       ${tab === 'cmp' ? `<div class="card">${table}</div>` : `<div class="plist">${cards}</div>
       <div class="printer"><div class="slot"><span>헬로! POS</span><i class="led"></i><button class="reprint" data-act="print">🧾 출력</button></div>
         <div class="paper-win">${receipt(mode, v, cur.it, cur.c)}</div></div>
-      <button class="primary deco" data-act="room">🛋 ${esc(cur.it.name)} 꾸며 보기</button>`}
+      <div class="duo"><button class="primary deco" data-act="save">📅 이 집 D-day</button>
+      <button class="ghost deco" data-act="room">🛋 꾸며 보기</button></div>`}
       <div class="actions col">
         <button class="ghost" data-act="shop">🗺 더 구경하기</button>
         <button class="ghost" data-act="edit">내 지갑·대출 조건 고치기</button>
@@ -140,6 +141,7 @@ export function renderCart(root, { mode, values: v, cart, sel, tab }, nav) {
   if (rc && rc.dataset.key !== lastPrinted) print(nav.lastTap());
   root.querySelector('[data-act="print"]')?.addEventListener('click', () => print(true));
   root.querySelector('[data-act="room"]')?.addEventListener('click', () => nav.openRoom(cur.it.id));
+  root.querySelector('[data-act="save"]')?.addEventListener('click', () => { nav.pickCart(cur.it.id); nav.openSave(); });
 
   root.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', e => {
     if (e.target.closest('[data-cmp],[data-del],.cmpbox')) return;

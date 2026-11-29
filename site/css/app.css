@@ -296,3 +296,32 @@ svg.iso .foot { fill: rgba(255, 229, 138, .45); stroke: #F3B640; stroke-width: 1
 .room-sum .b-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
 .room-sum .b-top b { font-family: var(--mono); font-size: 24px; color: var(--yellow); }
 .room-sum .primary { width: 100%; padding: 14px; border-radius: 14px; font-weight: 700; }
+
+/* 모으기 */
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.duo .deco { margin-top: 14px; }
+.dday .hero-n { font-size: 44px; }
+.dday .gain { color: var(--yellow); font-weight: 700; }
+.save .b-top { display: flex; justify-content: space-between; align-items: baseline; }
+.save .b-top b { font-family: var(--mono); font-size: 30px; }
+.save .b-top b.g { color: var(--good); } .save .b-top b.b { color: var(--bad); }
+.b-sub { color: var(--sub); font-size: 15px; margin-top: 2px; }
+.b-sub b { color: var(--text); font-family: var(--mono); }
+svg.belt { width: 100%; height: auto; margin-top: 10px; }
+.belt .strap { fill: #8B5E3C; } .belt .hole { fill: #4A2F1C; }
+.belt .buckle { fill: none; stroke: var(--gold); stroke-width: 7; transition: x .4s; }
+.belt .buckle-in { fill: #8B5E3C; } .belt .prong { fill: var(--gold); }
+.chs { display: flex; flex-direction: column; gap: 6px; }
+.ch { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; padding: 10px; border-radius: 14px; background: var(--card2); border: 2px solid transparent; }
+.ch.on { border-color: var(--good); background: rgba(143, 211, 176, .12); }
+.ch-e { font-size: 24px; text-align: center; }
+.ch-t b { display: block; font-size: 15px; } .ch-t small { color: var(--muted); font-size: 12.5px; }
+.ch-a { font-family: var(--mono); color: var(--muted); }
+.ch.on .ch-a { color: var(--good); font-weight: 600; }
+.srow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.srow > span { flex: 1; color: var(--sub); }
+.srow .num { width: 130px; }
+.srow .num input { font-size: 18px; padding: 8px 10px; }
+.srow .num em { min-width: 1.5em; }
+.srow.big > span { color: var(--text); font-weight: 700; }
+.srow.tot { border-bottom: 0; font-weight: 700; } .srow.tot b { font-family: var(--mono); }

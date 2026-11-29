@@ -5,6 +5,7 @@ import { renderForm } from './screens/form.js';
 import { renderResult } from './screens/result.js';
 import { renderCart, CART_MAX } from './screens/cart.js';
 import { renderRoom } from './screens/room.js';
+import { renderSave, BUDGET_DEFAULT } from './screens/save.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
 import { COMPLEXES } from './data/sample.js';
 import { tradeUp, affordable, tradeUpMax, gapFor } from './calc/plan.js';
@@ -16,7 +17,7 @@ const root = document.getElementById('app');
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cart: state.cart, rooms: state.rooms, budget: state.budget, size: state.size, mode: state.mode }));
+    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, budget: state.budget, size: state.size, mode: state.mode }));
   } catch { /* 저장 불가 환경 */ }
 };
 
@@ -29,6 +30,7 @@ const state = {
   cart: stored.cart || [],
   cartSel: null, cartTab: 'list',
   rooms: stored.rooms || {}, roomId: null, roomSel: null,
+  plan: { ...BUDGET_DEFAULT, ...(stored.plan || {}) },
   budget: stored.budget || null,
   budgetFrom: stored.budget ? 'manual' : null,
   size: stored.size || 84,
@@ -94,6 +96,10 @@ const nav = {
   },
   cartTab(t) { state.cartTab = t; render(false); },
 
+  // 모으기
+  openSave() { state.screen = 'save'; render(); },
+  setPlan(patch) { state.plan = { ...state.plan, ...patch }; save(); render(false); },
+
   // 집 꾸미기
   openRoom(id) { state.roomId = id; state.roomSel = null; state.screen = 'room'; render(); },
   roomItems() { return state.rooms[state.roomId] || []; },
@@ -134,6 +140,11 @@ function render(top = true) {
       const item = state.cart.find(x => x.id === state.roomId);
       if (!item) { state.screen = 'cart'; return render(); }
       renderRoom(root, { item, items: nav.roomItems(), selId: state.roomSel, size: item.area }, nav);
+      break;
+    }
+    case 'save': {
+      const item = state.cart.find(x => x.id === state.cartSel) || state.cart[0] || null;
+      renderSave(root, { mode: calcMode(), values: values(), item, b: state.plan }, nav);
       break;
     }
     case 'map': renderMap(root, ex, nav); break;
