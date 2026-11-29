@@ -4,6 +4,7 @@ import { renderStart } from './screens/start.js';
 import { renderForm } from './screens/form.js';
 import { renderResult } from './screens/result.js';
 import { renderCart, CART_MAX } from './screens/cart.js';
+import { renderRoom } from './screens/room.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
 import { COMPLEXES } from './data/sample.js';
 import { tradeUp, affordable, tradeUpMax, gapFor } from './calc/plan.js';
@@ -15,7 +16,7 @@ const root = document.getElementById('app');
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cart: state.cart, budget: state.budget, size: state.size, mode: state.mode }));
+    localStorage.setItem(KEY, JSON.stringify({ values: state.saved, cart: state.cart, rooms: state.rooms, budget: state.budget, size: state.size, mode: state.mode }));
   } catch { /* 저장 불가 환경 */ }
 };
 
@@ -27,6 +28,7 @@ const state = {
   saved: stored.values || {},
   cart: stored.cart || [],
   cartSel: null, cartTab: 'list',
+  rooms: stored.rooms || {}, roomId: null, roomSel: null,
   budget: stored.budget || null,
   budgetFrom: stored.budget ? 'manual' : null,
   size: stored.size || 84,
@@ -51,7 +53,12 @@ const SOURCE = {
   manual: () => '직접 정한 예산이에요. 계산기로 정확히 구할 수 있어요.',
 };
 
+let tapAt = 0;
+document.addEventListener('pointerdown', () => { tapAt = Date.now(); }, true);
+let fidN = Date.now();
+
 const nav = {
+  lastTap: () => Date.now() - tapAt < 1000,
   get budgetSource() { return SOURCE[state.budgetFrom || 'calc'](); },
   home() { state.screen = 'start'; render(); },
   start(mode) { state.mode = mode; state.step = 0; state.screen = 'form'; save(); render(); },
@@ -87,6 +94,21 @@ const nav = {
   },
   cartTab(t) { state.cartTab = t; render(false); },
 
+  // 집 꾸미기
+  openRoom(id) { state.roomId = id; state.roomSel = null; state.screen = 'room'; render(); },
+  roomItems() { return state.rooms[state.roomId] || []; },
+  setRoom(list) { state.rooms[state.roomId] = list; save(); render(false); },
+  roomAdd(it) { const fid = String(fidN++); state.roomSel = fid; nav.setRoom([...nav.roomItems(), { ...it, fid }]); },
+  roomSelect(fid) { state.roomSel = fid; render(false); },
+  roomMove(fid, x, y) { nav.roomUpdate(fid, { x, y }); },
+  roomUpdate(fid, patch) { nav.setRoom(nav.roomItems().map(x => (x.fid === fid ? { ...x, ...patch } : x))); },
+  roomDelete(fid) { state.roomSel = null; nav.setRoom(nav.roomItems().filter(x => x.fid !== fid)); },
+  roomApply(total) {
+    const m = calcMode();
+    state.saved[m] = { ...(state.saved[m] || {}), interior: total };
+    save(); state.screen = 'cart'; state.cartSel = state.roomId; render();
+  },
+
   // 탐색
   openMap(fromCalc) {
     if (fromCalc || !state.budget) { state.budget = budgetFromCalc(); state.budgetFrom = 'calc'; }
@@ -108,6 +130,12 @@ function render(top = true) {
     case 'form': renderForm(root, s, nav); break;
     case 'result': renderResult(root, s, compute(), nav); break;
     case 'cart': renderCart(root, { mode: calcMode(), values: values(), cart: state.cart, sel: state.cartSel, tab: state.cartTab }, nav); break;
+    case 'room': {
+      const item = state.cart.find(x => x.id === state.roomId);
+      if (!item) { state.screen = 'cart'; return render(); }
+      renderRoom(root, { item, items: nav.roomItems(), selId: state.roomSel, size: item.area }, nav);
+      break;
+    }
     case 'map': renderMap(root, ex, nav); break;
     case 'gu': renderGu(root, ex, nav); break;
     case 'complex': {

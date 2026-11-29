@@ -1,6 +1,9 @@
 // 🛒 장바구니 — 쇼핑하듯 담고, 영수증처럼 보고, 나란히 비교
 import { tradeUp, affordable } from '../calc/plan.js';
 import { won, esc } from '../format.js';
+import { printerSound } from '../sfx.js';
+
+let lastPrinted = null; // 같은 영수증을 다시 그릴 땐 출력 효과 생략
 
 export const CART_MAX = 10;
 const COMPARE_MAX = 4;
@@ -38,7 +41,7 @@ function receipt(mode, v, it, c) {
        c.extra ? R('보탤 돈', plus(c.extra)) : ''].join('')
     : [R('모은 돈', plus(c.cash)), c.extra ? R('보탤 돈', plus(c.extra)) : ''].join('');
 
-  return `<div class="receipt">
+  return `<div class="receipt" data-key="${esc(it.id)}|${Math.round(c.gap)}">
     <p class="r-shop">헬로! 내집마련 마트</p>
     <p class="r-meta">${stamp} · 장바구니 영수증 · 참고용</p>
     <p class="r-sec">구매 품목</p>
@@ -115,12 +118,28 @@ export function renderCart(root, { mode, values: v, cart, sel, tab }, nav) {
       <h2>🛒 장바구니 <span class="count">${cart.length}</span></h2>
       <p class="lead">${okCount ? `지금 바로 결제 가능한 집 <b>${okCount}</b>채` : '아직 결제 가능한 집은 없어요. 꿈은 담아 둬도 돼요 ✨'}</p>
       <div class="seg tabs">${[['list', '담은 집'], ['cmp', `비교 ${checked.length}`]].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
-      ${tab === 'cmp' ? `<div class="card">${table}</div>` : `<div class="plist">${cards}</div>${receipt(mode, v, cur.it, cur.c)}`}
+      ${tab === 'cmp' ? `<div class="card">${table}</div>` : `<div class="plist">${cards}</div>
+      <div class="printer"><div class="slot"><span>헬로! POS</span><i class="led"></i><button class="reprint" data-act="print">🧾 출력</button></div>
+        <div class="paper-win">${receipt(mode, v, cur.it, cur.c)}</div></div>
+      <button class="primary deco" data-act="room">🛋 ${esc(cur.it.name)} 꾸며 보기</button>`}
       <div class="actions col">
         <button class="ghost" data-act="shop">🗺 더 구경하기</button>
         <button class="ghost" data-act="edit">내 지갑·대출 조건 고치기</button>
       </div>
     </section>`;
+
+  const rc = root.querySelector('.receipt');
+  const print = sound => {
+    if (!rc) return;
+    rc.classList.remove('printing'); void rc.offsetWidth; rc.classList.add('printing');
+    root.querySelector('.printer').classList.add('busy');
+    setTimeout(() => root.querySelector('.printer')?.classList.remove('busy'), 2100);
+    if (sound) printerSound(2000, 22);
+    lastPrinted = rc.dataset.key;
+  };
+  if (rc && rc.dataset.key !== lastPrinted) print(nav.lastTap());
+  root.querySelector('[data-act="print"]')?.addEventListener('click', () => print(true));
+  root.querySelector('[data-act="room"]')?.addEventListener('click', () => nav.openRoom(cur.it.id));
 
   root.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', e => {
     if (e.target.closest('[data-cmp],[data-del],.cmpbox')) return;
