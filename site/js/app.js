@@ -133,7 +133,17 @@ const nav = {
   resetProfile() {
     if (!resetArmed) { resetArmed = true; document.querySelector('[data-act="reset"]').textContent = '한 번 더 누르면 초기화'; return; }
     resetArmed = false;
-    state.draft = { ...(state.profile || PROFILE_DEFAULT) }; state.profile = null; state.obStep = 0; state.screen = 'onboard'; save(); render();
+    // 완전 초기화: 퀘스트·장바구니·체크리스트·꾸미기·가계부·계산 입력까지 모두
+    const d = n => { const t = new Date(); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); };
+    Object.assign(state, {
+      profile: null, draft: { ...PROFILE_DEFAULT }, obStep: 0, screen: 'onboard', mode: null, step: 0,
+      saved: {}, cart: [], cartSel: null, cartTab: 'list', rooms: {}, roomId: null, roomSel: null,
+      plan: { ...BUDGET_DEFAULT, on: {} }, seen: {}, checks: {}, dates: { permit: d(30), close: d(90) },
+      budget: null, budgetFrom: null, gu: null, complexId: null, filters: {}, openStage: null, region: 'seoul',
+    });
+    prevFlags = null; clearTimeout(toastT); document.getElementById('toast').hidden = true;
+    try { localStorage.removeItem(KEY); } catch { /* 저장 불가 환경 */ }
+    save(); render();
   },
   lastTap: () => Date.now() - tapAt < 1000,
   get budgetSource() { return SOURCE[state.budgetFrom || 'calc'](); },
