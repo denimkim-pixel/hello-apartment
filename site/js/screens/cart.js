@@ -19,8 +19,7 @@ export function itemCalc(mode, v, it) {
 }
 
 const tags = it => [
-  it.walk != null && it.walk <= 5 ? '🚇 역세권' : '',
-  it.households >= 1000 ? '🏢 대단지' : '',
+  it.t3 >= 30 ? '🔥 거래 활발' : '',
   it.year && 2026 - it.year <= 10 ? '✨ 신축' : '',
 ].filter(Boolean).map(t => `<i>${t}</i>`).join('');
 

@@ -12,7 +12,7 @@ import { renderOnboard, renderPrologue, renderRewind, renderChapter, PROFILE_DEF
 import { renderJourney, projection, STAGES } from './screens/journey.js';
 import { pickRungs, simulateLadder } from './calc/ladder.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
-import { COMPLEXES } from './data/sample.js';
+import { COMPLEXES } from './data/homes.js';
 import { tradeUp, affordable, tradeUpMax, gapFor } from './calc/plan.js';
 import { EOK, MAN } from './rules-2026.js';
 
@@ -207,7 +207,7 @@ const nav = {
     else {
       const c = COMPLEXES.find(x => x.id === cid);
       if (state.cart.length >= CART_MAX) state.cart.shift();
-      state.cart.push({ id, cid, name: c.name, price: c.price[state.size], area: state.size, walk: c.walk, households: c.households, year: c.year,
+      state.cart.push({ id, cid, name: c.name, price: c.price[state.size], area: state.size, year: c.year, t3: c.t3,
         cmp: state.cart.filter(x => x.cmp).length < 4 });
       state.cartSel = id;
     }
