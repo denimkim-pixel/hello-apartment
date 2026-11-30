@@ -28,7 +28,7 @@ const save = () => {
 
 const stored = load();
 const state = {
-  screen: stored.profile ? 'journey' : 'onboard',
+  screen: 'map', // 앱을 열면 바로 시세 지도 (목표 설정은 여정 → 처음부터 다시 하기)
   profile: stored.profile || null,
   draft: { ...PROFILE_DEFAULT }, obStep: 0,
   seen: stored.seen || {},     // 퀘스트용 방문 기록
@@ -330,4 +330,6 @@ document.getElementById('home-btn').onclick = () => nav.home();
 document.getElementById('map-btn').onclick = () => nav.openMap(false);
 document.getElementById('cart-btn').onclick = () => nav.openCart();
 document.getElementById('fab').onclick = () => nav.journey();
+// 처음 온 사람은 기본 프로필(내 돈 1억·연봉 7천)로 바로 시작
+if (!state.profile) { state.profile = { ...PROFILE_DEFAULT, dream: { ...PROFILE_DEFAULT.dream } }; startGame(); }
 render();
