@@ -81,6 +81,7 @@ export function renderMe(root, { ME, v, scn }, nav) {
         <p class="note">"확인" 표시는 제가 가정한 값이에요. 실제 숫자로 바꾸면 아래가 다 다시 계산돼요.</p>
       </details>
 
+      <button class="ghost allbtn" data-act="cycle">🔄 지금 시장은 어디쯤? · 시장 사이클 보기</button>
       <h3 class="sec">🧭 갈아타기 시나리오</h3>
       ${cards}
       <p class="note">대출은 금리 4.5%·30년, 서울은 규제지역(LTV 40%·15억 이하 6억 한도·DSR 40%) 기준 · 인천 2주택은 LTV 60% 가정 · 세금·대출은 세무사·은행 확인 필수</p>
@@ -97,5 +98,6 @@ export function renderMe(root, { ME, v, scn }, nav) {
   root.querySelectorAll('[data-k]').forEach(i => (i.onchange = () => nav.setMe(i.dataset.k, fromIn(+i.value || 0, i.dataset.u))));
   root.querySelectorAll('[data-scn]').forEach(b => (b.onclick = () => nav.useScenario(b.dataset.scn)));
   root.querySelectorAll('[data-cx]').forEach(r => (r.onclick = () => nav.openWatch(r.dataset.cx, +r.dataset.size)));
+  root.querySelector('[data-act="cycle"]').onclick = () => nav.openCycle();
   root.querySelector('[data-act="game"]').onclick = () => nav.journey();
 }

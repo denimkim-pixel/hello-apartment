@@ -565,3 +565,31 @@ body[data-screen=chapter] .top .icon-btn { display: none; }
 .tl { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .tl li { display: grid; grid-template-columns: 70px 1fr; gap: 8px; font-size: 14.5px; }
 .tl b { color: #ffe28a; font-family: ui-monospace, monospace; }
+
+/* 🔄 시장 사이클 */
+.cycle .card h3 small { font-weight: 500; color: var(--muted); font-size: 12.5px; margin-left: 4px; }
+.cycle h4 { margin: 16px 0 4px; font-size: 14px; color: var(--sub); }
+.cchart { width: 100%; height: auto; display: block; margin: 6px 0; }
+.cchart .axis { fill: #8A93A6; font-size: 10px; font-family: ui-monospace, monospace; }
+.cchart .gl { stroke: rgba(255,255,255,.06); }
+.cchart .ref { stroke: #8A93A6; stroke-dasharray: 4 4; }
+.cchart .ax0 { stroke: rgba(255,255,255,.18); }
+.cchart .qlab { fill: #C3CDDD; font-size: 11.5px; font-weight: 700; }
+.cchart .qlab.now { fill: #fff; font-size: 12px; }
+.phase { text-align: center; }
+.phase .ph-k { color: var(--sub); font-size: 13px; margin: 0; }
+.phase .ph-n { font-size: 32px; font-weight: 900; margin: 6px 0; }
+.phase .ph-s { color: var(--sub); font-size: 14px; margin: 0 0 12px; }
+.phase.g { border: 2px solid #8fd6b0; } .phase.y { border: 2px solid #ffe28a; } .phase.b { border: 2px solid #7fb8ff; }
+.ph-all { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.ph-all span { font-size: 12.5px; padding: 4px 10px; border-radius: 12px; background: var(--bg); color: var(--sub); }
+.ph-all span.on { color: var(--text, #fff); font-weight: 700; }
+.sig { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sig > div { background: var(--bg); border-radius: 12px; padding: 10px 12px; border-left: 4px solid #8A93A6; }
+.sig .hot { border-left-color: #ff9b7a; } .sig .cold { border-left-color: #7fb8ff; } .sig .mid { border-left-color: #ffe28a; }
+.sig b { display: block; font-size: 14.5px; } .sig span { font-size: 13px; color: var(--sub); } .sig small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.clg { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--sub); margin-top: 4px; }
+.clg span { display: flex; align-items: center; gap: 4px; } .clg i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.todo ul { padding-left: 18px; margin: 6px 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
+.todo em { font-style: normal; color: #ffe28a; font-size: 13px; }
+.cchart .halo { paint-order: stroke; stroke: #16213a; stroke-width: 4px; fill: #E8EDF5; }

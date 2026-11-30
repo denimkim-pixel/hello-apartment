@@ -13,6 +13,7 @@ import { renderJourney, projection, STAGES } from './screens/journey.js';
 import { pickRungs, simulateLadder } from './calc/ladder.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
 import { renderMe } from './screens/me.js';
+import { renderCycle } from './screens/cycle.js';
 import { SCENARIOS, scenarioBuy, scenarioMax } from './calc/me.js';
 const { ME } = await import('./data/me.js').catch(() => import('./data/me.sample.js'));
 import { COMPLEXES } from './data/homes.js';
@@ -203,6 +204,8 @@ const nav = {
     const sc = SCENARIOS.find(x => x.id === id); state.scn = id; state.budgetFrom = 'scn';
     nav.syncScn(); state.region = sc.region; state.screen = 'map'; save(); render();
   },
+  openCycle() { state.screen = 'cycle'; render(); },
+  setCycleReg(r) { state.cycleReg = r; render(false); },
   openWatch(id, size) { state.size = size; nav.openComplex(id); },
   start(mode) { state.mode = mode; state.step = 0; state.screen = 'form'; save(); render(); },
   set(k, v) { state.saved[state.mode] = { ...(state.saved[state.mode] || {}), [k]: v }; save(); },
@@ -324,6 +327,7 @@ function render(top = true) {
     }
     case 'buy': case 'move': renderChecklist(root, { kind: state.screen, dates: state.dates, checks: state.checks, mode: state.profile ? state.profile.mode : 'afford' }, nav); break;
     case 'me': renderMe(root, { ME, v: state.me, scn: state.scn }, nav); break;
+    case 'cycle': renderCycle(root, { reg: state.cycleReg || 'seoul' }, nav); break;
     case 'map': renderMap(root, ex, nav); break;
     case 'gu': renderGu(root, ex, nav); break;
     case 'complex': {
@@ -343,6 +347,7 @@ function render(top = true) {
 }
 
 document.getElementById('home-btn').onclick = () => nav.home();
+document.getElementById('cycle-btn').onclick = () => nav.openCycle();
 document.getElementById('map-btn').onclick = () => nav.openMap(false);
 document.getElementById('cart-btn').onclick = () => nav.openCart();
 document.getElementById('fab').onclick = () => (state.game ? nav.journey() : nav.home());
