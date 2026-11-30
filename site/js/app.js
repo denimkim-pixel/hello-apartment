@@ -12,6 +12,9 @@ import { renderOnboard, renderPrologue, renderRewind, renderChapter, PROFILE_DEF
 import { renderJourney, projection, STAGES } from './screens/journey.js';
 import { pickRungs, simulateLadder } from './calc/ladder.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
+import { renderMe } from './screens/me.js';
+import { SCENARIOS, scenarioBuy, scenarioMax } from './calc/me.js';
+const { ME } = await import('./data/me.js').catch(() => import('./data/me.sample.js'));
 import { COMPLEXES } from './data/homes.js';
 import { tradeUp, affordable, tradeUpMax, gapFor } from './calc/plan.js';
 import { EOK, MAN } from './rules-2026.js';
@@ -22,13 +25,14 @@ const root = document.getElementById('app');
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ region: state.region, values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, dates: state.dates, checks: state.checks, budget: state.budget, size: state.size, mode: state.mode }));
+    localStorage.setItem(KEY, JSON.stringify({ region: state.region, values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, dates: state.dates, checks: state.checks, budget: state.budget, size: state.size, mode: state.mode, me: state.me, scn: state.scn }));
   } catch { /* 저장 불가 환경 */ }
 };
 
 const stored = load();
 const state = {
-  screen: 'map', // 앱을 열면 바로 시세 지도 (목표 설정은 여정 → 처음부터 다시 하기)
+  screen: 'me', // 앱을 열면 내 갈아타기 판 (7단계 여정은 일반용으로 숨김)
+  me: { ...ME.v, ...(stored.me || {}) }, scn: stored.scn || 'solo', game: false,
   profile: stored.profile || null,
   draft: { ...PROFILE_DEFAULT }, obStep: 0,
   seen: stored.seen || {},     // 퀘스트용 방문 기록
@@ -64,6 +68,7 @@ function budgetFromCalc() {
 const SOURCE = {
   calc: () => (calcMode() === 'tradeup' ? '갈아타기 계산 결과로 정했어요. 슬라이더로 바꿔 보세요.' : '첫 집 계산 결과로 정했어요. 슬라이더로 바꿔 보세요.'),
   manual: () => '직접 정한 예산이에요. 계산기로 정확히 구할 수 있어요.',
+  scn: () => { const sc = SCENARIOS.find(x => x.id === state.scn); return `🧭 '${sc ? sc.title : ''}' 시나리오 기준이에요. 내 판에서 숫자를 바꿀 수 있어요.`; },
 };
 
 let tapAt = 0;
@@ -127,6 +132,8 @@ let resetArmed = false;
 // 지도 예산 계산식: 이 가격의 집을 살 때 내 돈·대출·부대비용
 const LOCK_TXT = { ltv: '집값 비율(LTV)', cap: '가격대별 상한', dsr: '소득(DSR)', wanted: '희망액' };
 function budgetParts(price, size) {
+  const sc = state.budgetFrom === 'scn' && SCENARIOS.find(x => x.id === state.scn);
+  if (sc && sc.region) { const b = scenarioBuy(sc, state.me, price, size); return { ...b, lock: LOCK_TXT[b.lock] || b.lock }; }
   const m = calcMode(), v = values(m);
   if (m === 'tradeup') {
     const r = tradeUp({ ...v, buyPrice: price, area: size });
@@ -144,7 +151,7 @@ const nav = {
   prologue() { if (!state.profile) state.profile = { ...state.draft }; save(); state.screen = 'prologue'; render(); },
   rewind() { state.screen = 'rewind'; render(); },
   startGame() { startGame(); state.screen = 'journey'; render(); },
-  journey() { state.screen = state.profile ? 'journey' : 'onboard'; render(); },
+  journey() { state.game = true; state.screen = state.profile ? 'journey' : 'onboard'; render(); },
   openBank() {
     const p = state.profile, lad = ladder(), ch = Math.min(p.chapter || 0, lad.rungs.length - 1);
     state.bank = { step: 0, ctx: { price: lad.rungs[ch], area: p.dream.area, mode: p.mode, income: p.income, who: p.who, ratePct: 4.5, years: 30, first: p.mode === 'afford' } };
@@ -189,7 +196,14 @@ const nav = {
   },
   lastTap: () => Date.now() - tapAt < 1000,
   get budgetSource() { return SOURCE[state.budgetFrom || 'calc'](); },
-  home() { nav.journey(); },
+  home() { state.screen = 'me'; render(); },
+  setMe(k, val) { state.me = { ...state.me, [k]: val }; if (state.budgetFrom === 'scn') nav.syncScn(); save(); render(false); },
+  syncScn() { const sc = SCENARIOS.find(x => x.id === state.scn); if (sc && sc.region) { state.budget = scenarioMax(sc, state.me); state.size = sc.size; } },
+  useScenario(id) {
+    const sc = SCENARIOS.find(x => x.id === id); state.scn = id; state.budgetFrom = 'scn';
+    nav.syncScn(); state.region = sc.region; state.screen = 'map'; save(); render();
+  },
+  openWatch(id, size) { state.size = size; nav.openComplex(id); },
   start(mode) { state.mode = mode; state.step = 0; state.screen = 'form'; save(); render(); },
   set(k, v) { state.saved[state.mode] = { ...(state.saved[state.mode] || {}), [k]: v }; save(); },
   back() { if (state.step === 0) nav.home(); else { state.step--; render(); } },
@@ -309,27 +323,29 @@ function render(top = true) {
       break;
     }
     case 'buy': case 'move': renderChecklist(root, { kind: state.screen, dates: state.dates, checks: state.checks, mode: state.profile ? state.profile.mode : 'afford' }, nav); break;
+    case 'me': renderMe(root, { ME, v: state.me, scn: state.scn }, nav); break;
     case 'map': renderMap(root, ex, nav); break;
     case 'gu': renderGu(root, ex, nav); break;
     case 'complex': {
       const c = COMPLEXES.find(x => x.id === state.complexId);
       const price = c.price[state.size];
-      renderComplex(root, { ...ex, complex: c, gap: gapFor(calcMode(), values(), price, state.size) }, nav);
+      renderComplex(root, { ...ex, complex: c, gap: budgetParts(price, state.size).gap }, nav);
       break;
     }
   }
   updateBadge();
   const fab = document.getElementById('fab');
-  fab.hidden = !state.profile || ['journey', 'onboard', 'prologue', 'rewind', 'chapter'].includes(state.screen);
+  fab.hidden = state.game ? (!state.profile || ['journey', 'onboard', 'prologue', 'rewind', 'chapter'].includes(state.screen)) : state.screen === 'me';
+  fab.textContent = state.game ? '🏁 여정으로' : '🙋 내 판';
   if (['journey', 'chapter', 'prologue', 'rewind', 'onboard'].includes(state.screen)) { clearTimeout(toastT); document.getElementById('toast').hidden = true; }
-  questToast();
+  if (state.game) questToast();
   window.scrollTo(0, top ? 0 : y);
 }
 
 document.getElementById('home-btn').onclick = () => nav.home();
 document.getElementById('map-btn').onclick = () => nav.openMap(false);
 document.getElementById('cart-btn').onclick = () => nav.openCart();
-document.getElementById('fab').onclick = () => nav.journey();
+document.getElementById('fab').onclick = () => (state.game ? nav.journey() : nav.home());
 // 처음 온 사람은 기본 프로필(내 돈 1억·연봉 7천)로 바로 시작
 if (!state.profile) { state.profile = { ...PROFILE_DEFAULT, dream: { ...PROFILE_DEFAULT.dream } }; startGame(); }
 render();
