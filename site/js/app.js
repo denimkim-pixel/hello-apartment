@@ -257,6 +257,8 @@ const nav = {
   setBudget(b) { state.budget = b; state.budgetFrom = 'manual'; save(); render(); },
   setSize(s) { state.size = s; save(); render(); },
   toggleFilter(k) { state.filters[k] = !state.filters[k]; render(); },
+  clearFilters() { state.filters = {}; render(); },
+  setSort(k) { state.sort = k; render(); },
 };
 
 // 퀘스트 완료 알림
@@ -284,7 +286,7 @@ function render(top = true) {
   const y = window.scrollY;
   document.body.dataset.screen = state.screen;
   const s = { mode: state.mode, step: state.step, values: state.mode ? values() : null };
-  const ex = { budget: state.budget, size: state.size, gu: state.gu, filters: state.filters, inCart, region: state.region };
+  const ex = { budget: state.budget, size: state.size, gu: state.gu, filters: state.filters, sort: state.sort, inCart, region: state.region };
   switch (state.screen) {
     case 'onboard': renderOnboard(root, { step: state.obStep, p: state.draft }, nav); break;
     case 'prologue': renderPrologue(root, { p: state.profile, lad: ladder() }, nav); break;

@@ -9,8 +9,12 @@ const sampleBanner = IS_SAMPLE ? '<p class="sample">예시 데이터예요. 실�
   : `<p class="source">출처: 국토교통부 아파트매매 실거래가 · ${AS_OF} 기준 · 최근 12개월 실거래 중간값 · 해제 거래 제외 · 10년 20건·최근 3년 5건 이상 거래된 단지</p>`;
 const unit = IS_SAMPLE ? '예시 단지' : '단지';
 
-function budgetBar(budget, size, nav) {
+function budgetBar(budget, size, nav, compact = false) {
   const b = nav.budgetParts(budget, size);
+  if (compact) return `<div class="budget card compact">
+    <div class="b-top"><span>내 예산 <em class="${b.gap >= 0 ? 'g' : 'b'}">${b.gap >= 0 ? '' : won(-b.gap) + ' 모자람'}</em></span><b>${won(budget)}</b></div>
+    <input type="range" min="3" max="30" step="0.1" value="${(budget / EOK).toFixed(1)}" data-budget aria-label="예산">
+    <div class="seg">${[59, 84].map(a => `<button class="${a === size ? 'on' : ''}" data-size="${a}">${a}㎡</button>`).join('')}</div></div>`;
   const eq = `<div class="eq">
       <div class="eq-i"><span>💰 내 돈</span><b>${won(b.cash)}</b></div><i>+</i>
       <div class="eq-i"><span>🏦 대출</span><b>${won(b.loan)}</b></div><i>−</i>
@@ -50,7 +54,7 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
   const inCx = regionCx.filter(c => c.price[size] <= budget).length;
   const cheapest = regionCx.reduce((a, c) => (c.price[size] < a.price[size] ? c : a));
   const head = counts.in > 0
-    ? `<b>${counts.in}</b>개 ${region === 'gyeonggi' ? '시' : '구'}에서 대표 ${size}㎡가 예산 안 · ${unit} ${inCx.toLocaleString()}곳`
+    ? `<b>${counts.in}</b>개 ${region === 'gyeonggi' ? '시' : region === 'incheon' ? '생활권' : '구'}에서 대표 ${size}㎡가 예산 안 · ${unit} ${inCx.toLocaleString()}곳`
     : inCx > 0
       ? `대표가로는 아직이지만, 예산 안 ${unit}가 <b>${inCx.toLocaleString()}</b>곳 있어요`
       : `가장 가까운 곳은 <b class="near-n">${esc(cheapest.guName)}</b> — ${won(cheapest.price[size] - budget)} 더 필요해요`;
@@ -62,6 +66,7 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
       ${budgetBar(budget, size, nav)}
       <div class="headline">${head}</div>
       <div class="tilemap" style="grid-template-columns:repeat(${R.cols},minmax(0,1fr));grid-template-rows:repeat(${R.rows},1fr)">${tiles}${region === 'gyeonggi' ? '<button class="tile hole" style="grid-column:3 / span 2;grid-row:2" data-region="seoul">서울 →</button>' : ''}</div>
+      <button class="ghost allbtn" data-all>📋 ${R.label} 단지 전체 목록 · 정렬·필터로 찾기</button>
       <div class="legend"><span class="in">예산 안</span><span class="near">10% 이내 초과</span><span class="out">멀어요</span></div>
       <p class="note center">${region === 'gyeonggi' ? '시' : '구'}를 누르면 단지가 나와요 · 숫자는 ${size}㎡ 단지 시세의 중간값</p>
       ${sampleBanner}
@@ -69,6 +74,7 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
   bindBudget(root, nav);
   root.querySelectorAll('[data-gu]').forEach(b => (b.onclick = () => nav.openGu(b.dataset.gu)));
   root.querySelectorAll('[data-region]').forEach(b => (b.onclick = () => nav.setRegion(b.dataset.region)));
+  root.querySelector('[data-all]').onclick = () => nav.openGu(`${region}:*`);
 }
 
 // 작은 추세선
@@ -84,44 +90,89 @@ function spark(raw, budget) {
     <polyline points="${pts}"/></svg>`;
 }
 
+// 단지별 지표 (면적마다 한 번만 계산)
+const _m = new Map();
+export function metrics(c, size) {
+  const k = c.id + ':' + size;
+  if (_m.has(k)) return _m.get(k);
+  const h = filled(c.hist[size]), raw = c.hist[size] || [], now = c.price[size];
+  let r = { drop: null, back: false, g5: null, g10: null };
+  if (h && now != null) {
+    const peak = Math.max(...h.slice(2, 6)), pI = 2 + h.slice(2, 6).indexOf(peak);
+    const low = Math.min(...h.slice(pI + 1, 8));
+    r = { drop: (low - peak) / peak, back: now >= peak,
+      g5: raw[4] != null ? (now - raw[4]) / raw[4] : null, g10: raw[0] != null ? (now - raw[0]) / raw[0] : null };
+  }
+  _m.set(k, r); return r;
+}
+
 const FILTERS = [
-  ['new', '✨ 10년 이내', c => 2026 - c.year <= 10],
-  ['hot', '🔥 거래 활발 (3년 30건+)', c => (c.t3 || 0) >= 30],
-  ['back', '💪 전고점 회복', (c, size) => { const h = filled(c.hist[size]); return h && h[9] >= Math.max(...h.slice(2, 6)); }],
+  ['inb', '💰 예산 안만', (c, size, budget) => c.price[size] <= budget],
+  ['new5', '✨ 5년 이내', c => 2026 - c.year <= 5],
+  ['new', '🏠 10년 이내', c => 2026 - c.year <= 10],
+  ['old', '🏚 20년 넘음', c => 2026 - c.year >= 20],
+  ['hot', '🔥 거래 활발', c => (c.t3 || 0) >= 30],
+  ['back', '💪 전고점 회복', (c, size) => metrics(c, size).back],
+  ['firm', '🛡 덜 빠진 집', (c, size) => { const d = metrics(c, size).drop; return d != null && d > -0.15; }],
 ];
+const nulLast = (v, dir) => (v == null ? Infinity : dir * v);
+const SORTS = [
+  ['asc', '싼 순', (a, b, s) => a.price[s] - b.price[s]],
+  ['desc', '비싼 순', (a, b, s) => b.price[s] - a.price[s]],
+  ['year', '새 아파트 순', (a, b) => b.year - a.year],
+  ['hot', '거래 많은 순', (a, b) => (b.t3 || 0) - (a.t3 || 0)],
+  ['g5', '5년 상승률 순', (a, b, s) => nulLast(metrics(a, s).g5, -1) - nulLast(metrics(b, s).g5, -1)],
+  ['firm', '덜 빠진 순', (a, b, s) => nulLast(metrics(a, s).drop, -1) - nulLast(metrics(b, s).drop, -1)],
+];
+const SORT_NOTE = { g5: (c, s) => metrics(c, s).g5, firm: (c, s) => metrics(c, s).drop };
+let shownKey = '', shown = 60;
 
 // ── 2. 구별 단지 목록 ──
-export function renderGu(root, { budget, size, gu, filters, inCart }, nav) {
-  let list = guComplexes(gu).filter(c => c.price[size] != null);
+export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart }, nav) {
+  const [region, gname] = gu.split(':');
+  const all = gname === '*';
+  const R = REGIONS[region] || REGIONS.seoul;
+  let list = (all ? COMPLEXES.filter(c => c.gu.startsWith(region + ':')) : guComplexes(gu)).filter(c => c.price[size] != null);
   const total = list.length;
-  FILTERS.forEach(([k, , fn]) => { if (filters[k]) list = list.filter(c => fn(c, size)); });
-  list.sort((a, b) => a.price[size] - b.price[size]);
+  FILTERS.forEach(([k, , fn]) => { if (filters[k]) list = list.filter(c => fn(c, size, budget)); });
+  const cmp = (SORTS.find(x => x[0] === sort) || SORTS[0])[2];
+  list.sort((a, b) => cmp(a, b, size) || a.price[size] - b.price[size]);
+  const key = [gu, size, sort, JSON.stringify(filters), budget].join('|');
+  if (key !== shownKey) { shownKey = key; shown = 60; }
+  const note = SORT_NOTE[sort];
 
-  const rows = list.map(c => {
+  const rows = list.slice(0, shown).map((c, i) => {
     const p = c.price[size], f = fit(p, budget);
     const diff = p - budget;
     const has = inCart(c.id, size);
+    const extra = note ? (v => (v == null ? '' : ` · <i class="${v >= 0 ? 'up' : 'dn'}">${sort === 'firm' ? '최대 ' : '5년 '}${pct(v, 0)}</i>`))(note(c, size)) : '';
     return `<div class="cx ${f}" data-id="${c.id}" role="button" tabindex="0">
-      <div class="cx-main"><b>${esc(c.name)}</b>
-        <small>${c.dong ? esc(c.dong) + ' · ' : ''}${c.year}년 · 3년 ${c.t3 ?? '-'}건</small></div>
+      <div class="cx-main"><b><em class="rank">${i + 1}</em>${esc(c.name)}</b>
+        <small>${all ? esc(c.guName) + ' · ' : ''}${c.dong ? esc(c.dong) + ' · ' : ''}${c.year}년 · 3년 ${c.t3 ?? '-'}건${extra}</small></div>
       ${spark(c.hist[size], budget)}
       <div class="cx-price"><b>${won(p)}</b><em>${f === 'in' ? `${won(-diff)} 남음` : `${won(diff)} 넘음`}</em></div>
       <button class="add ${has ? 'on' : ''}" data-add="${c.id}" aria-label="장바구니">${has ? '✓' : '🛒'}</button>
     </div>`;
   }).join('') || '<p class="note center">조건에 맞는 단지가 없어요. 필터를 줄여 보세요.</p>';
+  const more = list.length > shown ? `<button class="ghost more" data-more>${Math.min(60, list.length - shown)}곳 더 보기 · 남은 ${(list.length - shown).toLocaleString()}곳</button>` : '';
 
   root.innerHTML = `
     <section class="screen explore">
-      <p class="crumb"><button class="link" data-act="map">← ${REGIONS[(tileByKey(gu) || {}).region || 'seoul'].label} 지도</button></p>
-      <h2>${esc((tileByKey(gu) || { name: gu }).name)} · ${size}㎡ <span class="count">${list.length}/${total}</span></h2>
-      ${budgetBar(budget, size, nav)}
+      <p class="crumb"><button class="link" data-act="map">← ${R.label} 지도</button></p>
+      <h2>${all ? `${R.label} 전체` : esc(gname)} · ${size}㎡ <span class="count">${list.length.toLocaleString()}/${total.toLocaleString()}</span></h2>
+      ${budgetBar(budget, size, nav, true)}
+      <div class="sortbar"><span>정렬</span><select data-sort aria-label="정렬">${SORTS.map(([k, label]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${label}</option>`).join('')}</select>
+        ${Object.values(filters).some(Boolean) ? '<button class="link" data-clear>필터 지우기</button>' : ''}</div>
       <div class="chips">${FILTERS.map(([k, label]) => `<button class="chip ${filters[k] ? 'on' : ''}" data-f="${k}">${label}</button>`).join('')}</div>
-      <div class="cxlist">${rows}</div>
-      <p class="note center">선은 10년 가격 흐름, 점선은 내 예산</p>
+      <div class="cxlist">${rows}</div>${more}
+      <p class="note center">선은 10년 가격 흐름, 점선은 내 예산 · 🛡 덜 빠진 집 = 2019~22년 고점에서 15% 넘게 안 빠짐</p>
       ${sampleBanner}
     </section>`;
   bindBudget(root, nav);
   root.querySelector('[data-act="map"]').onclick = () => nav.openMap();
+  root.querySelector('[data-sort]').onchange = e => nav.setSort(e.target.value);
+  const clr = root.querySelector('[data-clear]'); if (clr) clr.onclick = () => nav.clearFilters();
+  const m = root.querySelector('[data-more]'); if (m) m.onclick = () => { shown += 60; renderGu(root, { budget, size, gu, filters, sort, inCart }, nav); };
   root.querySelectorAll('[data-f]').forEach(b => (b.onclick = () => nav.toggleFilter(b.dataset.f)));
   root.querySelectorAll('[data-id]').forEach(b => (b.onclick = e => { if (!e.target.closest('[data-add]')) nav.openComplex(b.dataset.id); }));
   root.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => nav.toggleCart(b.dataset.add)));
@@ -158,12 +209,10 @@ export function renderComplex(root, { budget, size, complex: c, gap, inCart }, n
   const has = inCart(c.id, size);
   const hist = filled(c.hist[size]);
   const now = c.price[size];
-  const peak = Math.max(...hist.slice(2, 6)), pI = 2 + hist.slice(2, 6).indexOf(peak);
-  const low = Math.min(...hist.slice(pI + 1, 8));
-  const drop = (low - peak) / peak, back = now >= peak;
-  const raw = c.hist[size];
-  const base = i => (raw[i] != null ? raw[i] : null);
-  const fiveY = base(4) ? (now - base(4)) / base(4) : null, tenY = base(0) ? (now - base(0)) / base(0) : null;
+  const { drop, back, g5: fiveY, g10: tenY } = metrics(c, size);
+  const R = REGIONS[c.gu.split(':')[0]];
+  const q = encodeURIComponent(`${R ? R.label : ''} ${c.dong || ''} ${c.name}`.trim());
+  const qLand = encodeURIComponent(`${c.dong || ''} ${c.name}`.trim());
   const f = fit(now, budget);
   const verdict = gap >= 0 ? `<b class="g">${won(gap)}</b> 남아요` : `<b class="b">${won(-gap)}</b> 모자라요`;
 
@@ -184,6 +233,12 @@ export function renderComplex(root, { budget, size, complex: c, gap, inCart }, n
           <div><span>10년 상승률</span><b>${tenY == null ? '—' : pct(tenY, 0)}</b></div>
         </div>
         <p class="note">덜 빠지고 빨리 회복한 집일수록 하락장에서 버티기 쉬워요. 앞으로 오른다는 뜻은 아니에요.</p></div>
+      <div class="card links"><h3>🔗 더 자세히 보기</h3>
+        <div class="linkrow">
+          <a class="ext naver" href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">📍 네이버 지도<small>위치·주변·길찾기</small></a>
+          <a class="ext land" href="https://m.land.naver.com/search/result/${qLand}" target="_blank" rel="noopener">🏢 네이버 부동산<small>매물·호가</small></a>
+        </div>
+        <p class="note">이름으로 검색해서 열려요. 같은 이름 단지가 여럿이면 동네를 확인하세요.</p></div>
       <div class="actions col">
         <button class="primary" data-act="cand">${has ? '✓ 장바구니에 있어요 · 보러 가기' : '🛒 장바구니 담기'}</button>
       </div>

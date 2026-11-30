@@ -11,6 +11,9 @@ def bucket(a):
 def months_ago(y,m): return (NOW[0]-y)*12+(NOW[1]-m)
 regions={'seoul':{n:[c] for n,c in SEOUL.items()}, 'incheon':{n:[c] for n,c in INCHEON.items()}, 'gyeonggi':GYEONGGI}
 summary={}
+# 인천은 구가 커서 생활권으로 나눠요 (동 → 타일 이름)
+SPLIT={'연수':{'송도동':'송도'},'서해':{'청라동':'청라','경서동':'청라'},
+ '남동':{'구월동':'구월','논현동':'논현·서창','고잔동':'논현·서창','서창동':'논현·서창','남촌동':'논현·서창','도림동':'논현·서창','간석동':'간석·만수','만수동':'간석·만수'}}
 for region, areas in regions.items():
     cxs=[]; tiles={}
     for name, codes in areas.items():
@@ -44,7 +47,8 @@ for region, areas in regions.items():
                 for b in (59,84):
                     if f'p{b}' in out:
                         out[f'p{b}']=round(out[f'p{b}']/100); out[f'h{b}']=[None if v is None else round(v/1000) for v in out[f'h{b}']]
-                cxs.append({**out,'g':name})
+                cxs.append({**out,'g':SPLIT.get(name,{}).get(out['d'],'간석·만수' if name=='남동' else name)})
+    for name in sorted({c['g'] for c in cxs}):
         mine=[c for c in cxs if c['g']==name]
         def wmed(key):
             pts=sorted((c[key], max(1,c['t3'])) for c in mine if key in c)
