@@ -29,7 +29,7 @@ export function homeCompare(el, { home, saved, pick, gap }, nav) {
       ${chart(sel.map(x => ({ color: col[x.id], data: (x.c.hist[x.size] || []).map((v, i, a) => (i === a.length - 1 ? x.price : v)) })), YEARS, YEARS[0], { fmt: v => `${(v / 1e8).toFixed(1)}`, ref: null })}
       <p class="note">단위 억원 · 점선은 거래가 없던 해를 이은 부분</p>
       ${sel.map(x => { const d = me && x !== me ? x.price - me.price : null, b = !x.mine && gap ? gap(x.price, x.size) : null;
-        return `<button class="hc-row" data-hx="${esc(x.c.id)}" data-s="${x.size}" style="--c:${col[x.id]}"><span class="hc-n"><i></i><b>${esc(x.c.name)}</b>${x.mine ? '<em>내 집</em>' : ''}</span><small>${esc(placeOf(x.c))} · ${x.size}㎡ · ${x.c.year}년</small>
+        return `<button class="hc-row" data-hx="${esc(x.c.id)}" data-s="${x.size}" style="--c:${col[x.id]}"><span class="hc-n"><i></i><b>${esc(x.c.name)}</b>${x.mine ? '<em>내 집</em>' : ''}</span><small>${esc(placeOf(x.c))} · ${x.size}㎡ · ${x.c.year}년${x.c.hh ? ` · ${x.c.hh.toLocaleString()}세대` : ''}</small>
         <span class="hc-g"><span><small>요즘 시세</small><b>${won(x.price)}</b></span><span><small>5년 전보다</small><b>${pc(g5(x))}</b></span><span><small>19~22년 고점보다</small><b>${pc(pk(x))}</b></span></span>
         ${d == null && b == null ? '' : `<span class="hc-t">${d == null ? '' : d === 0 ? '내 집과 같은 값이에요. ' : `내 집보다 ${wonw(Math.abs(d))} ${d > 0 ? '비싸요' : '싸요'}. `}${b == null ? '' : b >= 0 ? `사고 ${wonw(b)} 남아요.` : `사려면 ${wonw(-b)} 모자라요.`}</span>`}${x.c.few ? `<span class="hc-t">${fewNote(x.c)}</span>` : ''}</button>`; }).join('')}
       <p class="note">지나온 흐름이에요. 앞으로 오를지 내릴지를 알려 주지는 않아요. 국토교통부 실거래가 ${esc(AS_OF || '')}까지, 최근 12개월 중간값.</p></div>

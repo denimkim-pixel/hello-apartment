@@ -127,6 +127,7 @@ const SORTS = [
   ['desc', '비싼 순', (a, b, s) => b.price[s] - a.price[s]],
   ['year', '새 아파트 순', (a, b) => b.year - a.year],
   ['hot', '거래 많은 순', (a, b) => (b.t3 || 0) - (a.t3 || 0)],
+  ['hh', '세대수 많은 순', (a, b) => (b.hh || 0) - (a.hh || 0)],
   ['g5', '5년 상승률 순', (a, b, s) => nulLast(metrics(a, s).g5, -1) - nulLast(metrics(b, s).g5, -1)],
   ['firm', '덜 빠진 순', (a, b, s) => nulLast(metrics(a, s).drop, -1) - nulLast(metrics(b, s).drop, -1)],
 ];
@@ -158,7 +159,7 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
     const extra = note ? (v => (v == null ? '' : ` · <i class="${v >= 0 ? 'up' : 'dn'}">${sort === 'firm' ? '최대 ' : '5년 '}${pct(v, 0)}</i>`))(note(c, size)) : '';
     return `<div class="cx ${f}" data-id="${c.id}" role="button" tabindex="0">
       <div class="cx-main"><b><em class="rank">${i + 1}</em>${esc(c.name)}</b>
-        <small>${all ? esc(c.guName) + ' · ' : ''}${c.dong ? esc(c.dong) + ' · ' : ''}${c.year}년 · 3년 ${c.t3 ?? '-'}건${c.few ? ' · 거래 적음' : ''}${extra}</small></div>
+        <small>${all ? esc(c.guName) + ' · ' : ''}${c.dong ? esc(c.dong) + ' · ' : ''}${c.year}년${c.hh ? ` · ${c.hh.toLocaleString()}세대` : ''} · 3년 ${c.t3 ?? '-'}건${c.few ? ' · 거래 적음' : ''}${extra}</small></div>
       ${spark(c.hist[size], budget)}
       <div class="cx-price"><b>${won(p)}</b><em>${f === 'in' ? `${won(-diff)} 남음` : `${won(diff)} 넘음`}</em></div>
       <button class="add ${has ? 'on' : ''}" data-add="${c.id}" aria-label="장바구니">${has ? '✓' : '<svg><use href="#i-cart"/></svg>'}</button>
@@ -176,7 +177,7 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
       <div class="sortbar"><button class="fl-open ${on.length ? 'on' : ''}" data-fl>필터${on.length ? ` ${on.length}` : ''}</button><select data-sort aria-label="정렬">${SORTS.map(([k, label]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
       ${on.length ? `<div class="fl-on-list">${on.map(([k, t]) => `<button data-off="${k}" aria-label="${esc(t)} 빼기">${esc(t)}<span>✕</span></button>`).join('')}${on.length > 1 ? '<button class="all" data-clear>모두 지우기</button>' : ''}</div>` : ''}
       <div class="cxlist">${rows}</div>${more}
-      <p class="note center">선은 가격 흐름, 점선은 내 예산이에요</p>
+      
       ${sampleBanner}
     </section>`;
   bindBudget(root, nav);
@@ -226,6 +227,13 @@ function bigChart(raw, budget) {
   </svg>`;
 }
 
+/** 단지 정보: 건축물대장과 전월세 실거래에서 받은 것만 */
+function facts(c, size) {
+  const j = c.jeonse[size], p = c.price[size], o = [c.hh && ['세대수', `${c.hh.toLocaleString()}세대`], c.park && ['세대당 주차', `${c.park.toFixed(2)}대`], c.far && ['용적률', `${c.far}%`], c.bcr && ['건폐율', `${c.bcr}%`], j && ['전세 시세', won(j)], j && ['전세가율', `${Math.round(j / p * 100)}%`], j && ['집값에서 전세를 빼면', won(p - j)]].filter(Boolean);
+  return o.length ? `<div class="card"><h3>단지 정보</h3><div class="stats">${o.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+    <p class="note">${c.shared ? '같은 번지에 있는 단지를 모두 합친 숫자예요. ' : ''}건축물대장${j ? '과 최근 1년 전세 계약의 중간값' : ''} 기준이에요(2026년 12월). 실제와 다를 수 있으니 계약 전에 확인하세요.</p></div>` : '';
+}
+
 // ── 3. 단지 상세 ──
 export function renderComplex(root, { budget, size, complex: c, gap, inCart }, nav) {
   const has = inCart(c.id, size);
@@ -247,14 +255,15 @@ export function renderComplex(root, { budget, size, complex: c, gap, inCart }, n
         <p class="hero-k">이 집 사면</p><p class="hero-n sm">${verdict}</p>
         <p class="hero-s">시세 ${won(now)} (최근 실거래 중간값) · 내 돈·대출 조건 그대로 계산</p></div>
       <div class="card"><h3>${since(c.hist[size]) ? `${YEARS[since(c.hist[size])]}년부터의 가격 흐름` : '10년 가격 흐름'}</h3>${bigChart(c.hist[size], budget)}</div>
-      <div class="card"><h3>가격 체력</h3>
+      ${facts(c, size)}
+      ${drop == null && fiveY == null ? '' : `<div class="card"><h3>가격 체력</h3>
         <div class="stats">
           <div><span>고점→저점 하락</span><b class="b">${drop == null ? '—' : pct(drop, 0)}</b></div>
           <div><span>전고점 회복</span><b class="${back ? 'g' : 'b'}">${drop == null ? '—' : back ? '회복' : '아직'}</b></div>
           <div><span>5년 상승률</span><b>${fiveY == null ? '—' : pct(fiveY, 0)}</b></div>
           <div><span>10년 상승률</span><b>${tenY == null ? '—' : pct(tenY, 0)}</b></div>
         </div>
-        <p class="note">덜 빠지고 빨리 회복한 집일수록 하락장에서 버티기 쉬워요. 앞으로 오른다는 뜻은 아니에요.</p></div>
+        <p class="note">덜 빠지고 빨리 회복한 집일수록 하락장에서 버티기 쉬워요. 앞으로 오른다는 뜻은 아니에요.</p></div>`}
       <div class="card links"><h3>더 자세히 보기</h3>
         <div class="linkrow">
           <a class="ext naver" href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도<small>위치·주변·길찾기</small></a>

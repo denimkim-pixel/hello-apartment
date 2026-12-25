@@ -30,7 +30,7 @@ export function homeCard(home, p) {
   const h = homeOf(home);
   if (!h) return `<div class="card"><h3>내 집</h3><p class="note">지금 가진 집을 등록하면 요즘 시세를 알려 드리고, 담은 집과 비교하고, 그 동네 소식을 먼저 보여 드려요.</p><button class="h-btn" data-mh="pick">내 집 등록하기</button></div>`;
   const y = h.c.hist[h.size]?.[4], g = y ? h.price / y - 1 : null, sale = p.mode === 'move' ? p.sale : null, d = sale ? h.price - sale : 0;
-  return `<div class="card"><h3>내 집</h3><div class="mh-now"><strong>${esc(h.c.name)}</strong><small>${esc(placeOf(h.c))} · ${h.size}㎡ · ${h.c.year}년</small></div>
+  return `<div class="card"><h3>내 집</h3><div class="mh-now"><strong>${esc(h.c.name)}</strong><small>${esc(placeOf(h.c))} · ${h.size}㎡ · ${h.c.year}년${h.c.hh ? ` · ${h.c.hh.toLocaleString()}세대` : ''}</small></div>
     <div class="h-grid2"><div class="h-metric"><small>요즘 시세</small><strong>${won(h.price)}</strong></div>${g == null ? '' : `<div class="h-metric"><small>5년 전보다</small><strong>${g >= 0 ? '+' : '−'}${Math.abs(g * 100).toFixed(0)}%</strong></div>`}</div>
     ${h.c.few ? `<p class="note" style="margin-top:12px">${fewNote(h.c)}</p>` : ''}
     ${sale && Math.abs(d) >= 1e7 ? `<p class="note" style="margin-top:12px">넣어 둔 판매 가격 ${wonw(sale)}은 요즘 시세보다 ${wonw(Math.abs(d))} ${d > 0 ? '낮아요' : '높아요'}. 층과 상태에 따라 다를 수 있어요.</p><button class="h-btn sub" data-mh="price">판매 가격을 시세로 바꾸기</button>` : ''}

@@ -36,6 +36,7 @@ if (!real) {
   const won = v => (v == null ? null : v * MAN);
   COMPLEXES_ = keys.flatMap((r, i) => loaded[i].cx.map(c => ({
     id: c.id, gu: `${r}:${c.g}`, guName: c.g, name: c.n, dong: c.d, year: c.y, t3: c.t3, few: !!c.few, last: c.l || null,
+    hh: c.hh || null, park: c.pk || null, far: c.fa || null, bcr: c.bc || null, shared: !!c.sh, jeonse: { 59: won(c.j59), 84: won(c.j84) },
     price: { 59: won(c.p59), 84: won(c.p84) },
     hist: { 59: (c.h59 || []).map(v => (v == null ? null : v * HU)), 84: (c.h84 || []).map(v => (v == null ? null : v * HU)) },
   })));
