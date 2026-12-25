@@ -10,6 +10,7 @@ import { renderEasy, summary } from './screens/easymarket.js';
 import { renderReport, reportActions, REP_DEFAULT } from './screens/report.js';
 import { runTutorial, afterSplash, appReady } from './tutorial.js';
 import { setPhotoStore, clearFiles } from './photos.js';
+import { needMore } from './calc/goal.js';
 import { renderFeed } from './screens/feed.js';
 import { renderPlan, PLAN_DEFAULT } from './screens/plan.js';
 import { toBackup, fromBackup } from './backup.js';
@@ -24,14 +25,16 @@ const TUTO = [
   { pose: 'note', tab: 'home', title: '가 보고 남기기', text: '집을 보러 가면 임장 보고서에 사진과 느낀 점을 남겨 보세요. 시세는 제가 채워 둘게요. 하나씩 끝낼 때마다 제 집도 자라요.' },
   { pose: 'hello', tab: 'market', title: '시장도 쉬운 말로', text: '어려운 지표는 쉬운 말로 풀었어요. 자, 이제 시작해 볼까요?', go: '시작하기' },
 ];
+// 예전 기록에는 전세금 칸이 없고 '갚을 돈' 하나였어요 → 전세금 0으로 두면 합계는 그대로예요
+const fixP = p => (p.mode === 'move' && p.income != null && p.jeonse == null ? { ...p, jeonse: 0 } : p);
 let store = {}; try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { store = {}; }
 let canSave = true; try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); } catch { canSave = false; }
-const S = { screen: null, p: { ...EMPTY, ...(store.p || {}) }, done: !!store.done, tuto: !!store.tuto, skipped: !!store.skipped, saved: store.saved || [], checks: store.checks || {}, plan: { ...PLAN_DEFAULT, ...(store.plan || {}) }, reports: store.reports || [], rep: { ...REP_DEFAULT },
+const S = { screen: null, p: fixP({ ...EMPTY, ...(store.p || {}) }), done: !!store.done, tuto: !!store.tuto, skipped: !!store.skipped, saved: store.saved || [], checks: store.checks || {}, plan: { ...PLAN_DEFAULT, ...(store.plan || {}) }, reports: store.reports || [], rep: { ...REP_DEFAULT },
   size: store.size || 59, region: store.region || 'seoul', manual: store.manual || null, feed: store.feed || 'in', seen: store.seen || [], from: null, filters: {}, sort: 'asc', gu: null, cx: null,
   mtab: 'easy', reg: 'seoul', cmp: { ...CMP_DEFAULT }, tools: null, panel: 'loan' };
 const save = () => { try { const { p, done, skipped, saved, checks, plan, size, region, manual, reports, tuto, feed, seen } = S; localStorage.setItem(KEY, JSON.stringify({ p, done, skipped, saved, checks, plan, size, region, manual, reports, tuto, feed, seen })); } catch { /* 저장 불가 */ } };
 
-const cashOf = p => (p.mode === 'move' ? p.sale - p.debt - brokerFee(p.sale) + p.cash : p.cash);
+const cashOf = p => (p.mode === 'move' ? p.sale - (p.jeonse || 0) - p.debt - brokerFee(p.sale) + p.cash : p.cash);
 const args = (area, target = 0, o = {}) => { const g = S.plan, tg = o.together ?? g.together; return { cash: Math.max(0, (S.done ? cashOf(S.p) : 0) + (tg ? g.pCash || 0 : 0) + (o.cash || 0)), extraCash: 0, firstHome: S.p.mode === 'buy' && S.p.first === true, targetPrice: target, income: (S.done ? S.p.income : 0) + (tg ? g.pIncome || 0 : 0) + (o.income || 0), existingAnnual: 0, ratePct: 5, years: 30, area, legal: 2e6, moving: 2e6, interior: 0 }; };
 /** 목표 집 계산: over로 돈·소득을 바꿔 볼 수 있어요 */
 const goalCalc = (price, over) => { const a = args(S.size, price, over), r = affordable(a); return { gap: r.target.gap, cash: a.cash, loan: r.target.loan.amount, monthly: r.target.loan.monthly, max: r.maxPrice }; };
@@ -44,6 +47,13 @@ function result() {
   if (!S.done) return null;
   const r = affordable(args(S.size));
   return { max: r.maxPrice, cash: r.cash, loan: r.loan.amount, monthly: r.loan.monthly, lock: r.loan.binding, costs: r.buy.total - r.maxPrice };
+}
+/** 갈아타기: 지금 집과 비교해 어디까지 갈 수 있는지 */
+function moveInfo(r) {
+  const p = S.p; if (!S.done || p.mode !== 'move' || !p.sale) return null;
+  const net = p.sale - (p.jeonse || 0) - p.debt - brokerFee(p.sale), raw = cashOf(p), ok = o => goalCalc(p.sale, o).gap >= 0, inc = args(S.size).income;
+  const more = r.max < p.sale ? needMore(x => ok({ income: x }), 5e8, 1e6) : 0;
+  return { net, jeonse: p.jeonse || 0, owed: (p.jeonse || 0) + p.debt, diff: r.max - p.sale, short: raw < 0 ? -raw : 0, partner: S.plan.together, needIncome: more ? inc + more : null, needCash: r.max < p.sale ? needMore(x => ok({ cash: x }), p.sale * 2, 1e6) : 0 };
 }
 const budget = () => S.manual || (S.done ? Math.max(1e8, result().max) : 6e8);
 
@@ -63,7 +73,7 @@ const nav = {
   setPlan(o, size) { S.plan = { ...S.plan, ...o }; if (size) S.size = size; if ('together' in o || 'pCash' in o || 'pIncome' in o) { S.manual = null; S.tools = null; } save(); render(false); },
   mapAt(b) { S.manual = b; save(); nav.tab('map'); },
   exportData() { const text = toBackup(S); try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'hello-naejip-backup.json'; document.body.append(a); a.click(); a.remove(); nav.toast('백업 파일을 만들었어요'); } catch { nav.toast('백업 파일을 만들지 못했어요'); } },
-  importData(text) { try { const d = fromBackup(text); Object.assign(S, d, { p: { ...EMPTY, ...d.p }, plan: { ...PLAN_DEFAULT, ...d.plan }, done: d.p.mode != null && d.p.income != null && d.p.cash != null, skipped: true, manual: null, tools: null, screen: 'home' }); save(); render(); nav.toast('백업을 불러왔어요'); } catch { nav.toast('이 앱의 백업 파일이 아니에요'); } },
+  importData(text) { try { const d = fromBackup(text); Object.assign(S, d, { p: fixP({ ...EMPTY, ...d.p }), plan: { ...PLAN_DEFAULT, ...d.plan }, done: d.p.mode != null && d.p.income != null && d.p.cash != null, skipped: true, manual: null, tools: null, screen: 'home' }); save(); render(); nav.toast('백업을 불러왔어요'); } catch { nav.toast('이 앱의 백업 파일이 아니에요'); } },
   check(k) { S.checks = { ...S.checks, [k]: !S.checks[k] }; save(); render(false); },
   reset() { if (!armed) { armed = true; nav.toast('한 번 더 누르면 모두 지워요'); setTimeout(() => (armed = false), 3000); return; }
     armed = false; try { localStorage.removeItem(KEY); } catch { /* 없음 */ } clearFiles().catch(() => {});
@@ -97,7 +107,7 @@ const nav = {
 Object.assign(nav, reportActions({ S, save, render, toast: nav.toast, go: () => { S.screen = 'report'; render(); } }));
 function defaults() {
   const p = S.p, mv = S.done && p.mode === 'move';
-  const a = args(S.size); return toolDefaults({ cash: S.done ? a.cash : 3e8, income: S.done ? a.income : 6e7, sale: mv ? p.sale : 0, debt: mv ? p.debt : 0, extra: S.done ? p.cash : 3e8, goal: S.plan.goal || budget(), first: S.done && p.mode === 'buy' && p.first === true });
+  const a = args(S.size); return toolDefaults({ cash: S.done ? a.cash : 3e8, income: S.done ? a.income : 6e7, sale: mv ? p.sale : 0, debt: mv ? (p.jeonse || 0) + p.debt : 0, extra: S.done ? p.cash : 3e8, goal: S.plan.goal || budget(), first: S.done && p.mode === 'buy' && p.first === true });
 }
 const mtabs = () => `<div class="seg mtabs">${[['easy', '쉽게'], ['all', '그래프'], ['cmp', '동네 비교']].map(([k, l]) => `<button class="${k === S.mtab ? 'on' : ''}" data-mt="${k}">${l}</button>`).join('')}</div>`;
 async function renderMarket() {
@@ -114,7 +124,7 @@ function render(top = true) {
   const up = () => window.scrollTo(0, top ? 0 : y);
   switch (S.screen) {
     case 'start': renderStart(root, { p: S.p }, nav); break;
-    case 'home': { const r = result(); renderHome(root, { p: S.p, r, budget: r ? r.max : 0, size: S.size, region: S.region, saved: S.saved, checks: S.checks, reports: S.reports, market, plan: S.plan, goal: r && S.plan.goal ? goalCalc(S.plan.goal) : null }, nav); break; }
+    case 'home': { const r = result(); renderHome(root, { p: S.p, r, budget: r ? r.max : 0, size: S.size, region: S.region, saved: S.saved, checks: S.checks, reports: S.reports, market, plan: S.plan, mv: r ? moveInfo(r) : null, goal: r && S.plan.goal ? goalCalc(S.plan.goal) : null }, nav); break; }
     case 'feed': renderFeed(root, { mode: S.feed, size: S.size, region: S.region, budget: b, done: S.done, seen: S.seen, seenNow: () => S.seen, gap: (p, s) => parts(p, s).gap, isSaved: c => S.saved.some(x => x.id === `${c}:${S.size}`), savedN: () => S.saved.length,
       onSeen: id => { if (S.seen.at(-1) === id) return; S.seen = [...S.seen.filter(x => x !== id), id].slice(-800); save(); } }, nav); break;
     case 'map': renderMap(root, ex, nav); break;

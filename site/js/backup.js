@@ -21,14 +21,14 @@ export function fromBackup(text) {
   const d = JSON.parse(text); if (!d || d.app !== 'hello-naejip') throw Error('다른 파일');
   if (d.version === 3) {
     const p = d.p || {}, g = d.plan || {}, checks = {}; Object.entries(d.checks || {}).forEach(([k, v]) => { if (/^[a-z]+$/.test(k)) checks[k] = !!v; });
-    return { p: { mode: p.mode === 'move' ? 'move' : p.mode === 'buy' ? 'buy' : null, cash: num(p.cash), income: num(p.income), sale: num(p.sale), debt: num(p.debt), first: typeof p.first === 'boolean' ? p.first : null },
+    return { p: { mode: p.mode === 'move' ? 'move' : p.mode === 'buy' ? 'buy' : null, cash: num(p.cash), income: num(p.income), sale: num(p.sale), jeonse: num(p.jeonse), debt: num(p.debt), first: typeof p.first === 'boolean' ? p.first : null },
       plan: { goal: num(g.goal), goalName: str(g.goalName), pCash: num(g.pCash), pIncome: num(g.pIncome), together: !!g.together, perMonth: num(g.perMonth), maxPay: num(g.maxPay), dates: dates(g.dates) },
       saved: (Array.isArray(d.saved) ? d.saved : []).slice(0, 20).map(x => savedOf(x[0], x[1])).filter(Boolean), checks, reports: list(d.reports, 200).map(report).filter(Boolean) };
   }
   if (!d.me) throw Error('다른 파일');
   const m = d.me, n = k => num(m[k], 0);
   const notes = list(d.ready && d.ready.notes, 200).map((x, i) => report({ id: `n${i}${ID.test(x.id || '') ? x.id : ''}`, name: `${str(x.k).split(':').pop()} 노트`, place: str(x.k).split(':').pop(), date: x.d, good: x.t })).filter(Boolean);
-  return { p: { mode: 'move', sale: n('sellPrice'), debt: n('jeonse') + n('secured'), cash: n('stocks') + n('gym'), income: n('income'), first: null },
+  return { p: { mode: 'move', sale: n('sellPrice'), jeonse: n('jeonse'), debt: n('secured'), cash: n('stocks') + n('gym'), income: n('income'), first: null },
     plan: { goal: num(m.goal), goalName: '', pCash: num(m.sibCash), pIncome: num(m.sibIncome), together: false, perMonth: null, maxPay: num(d.ready && d.ready.maxPay), dates: [] },
     saved: list(d.cart, 20).map(x => { const [c, s] = String(x.cid || x.id || '').split(':'); return savedOf(c, +(x.area || x.size || s) || 59); }).filter(Boolean), checks: {}, reports: [...list(d.reports, 200).map(report).filter(Boolean), ...notes] };
 }

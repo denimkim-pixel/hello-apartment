@@ -4,6 +4,12 @@ export function monthsToFill(gap, perMonth) {
   if (gap >= 0) return 0;
   return perMonth > 0 ? Math.ceil(-gap / perMonth) : null;
 }
+/** 어떤 값이 얼마나 늘어야 ok(x)가 되는지 step 단위로 올려 찾아요. 상한까지도 안 되면 null */
+export function needMore(ok, max, step) {
+  if (ok(0)) return 0; if (!ok(max)) return null;
+  let lo = 0, hi = Math.ceil(max / step); while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ok(m * step)) hi = m; else lo = m; }
+  return hi * step;
+}
 export const span = m => (m == null ? '' : m < 12 ? `${m}개월` : `${Math.floor(m / 12)}년${m % 12 ? ` ${m % 12}개월` : ''}`);
 /** 차가운 달: 가격이 앞선 고점보다 10% 이상 낮고, 3개월 거래가 평균의 60% 이하 */
 export function temperature(d, reg = 'seoul') {

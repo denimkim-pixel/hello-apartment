@@ -6,10 +6,10 @@ import { NEWS } from '../data/extra.js';
 import { won, wonw, esc } from '../format.js';
 
 const REG = { seoul: '서울', gyeonggi: '경기', incheon: '인천' };
-export const EMPTY = { mode: null, cash: null, income: null, first: null, sale: null, debt: null };
+export const EMPTY = { mode: null, cash: null, income: null, first: null, sale: null, jeonse: null, debt: null };
 const F = {
   buy: [['cash', '모은 돈', '억원', '예금·주식에 돌려받을 전세금까지'], ['income', '1년 소득 (세금 떼기 전)', '만원', '부부가 함께 사면 더해서']],
-  move: [['sale', '지금 집을 팔면 받을 가격', '억원', '최근 실거래가를 참고하세요'], ['debt', '갚을 돈', '억원', '남은 대출 + 돌려줄 전세금. 없으면 0'], ['cash', '더 보탤 돈', '억원', '예금·주식 등. 없으면 0'], ['income', '1년 소득 (세금 떼기 전)', '만원', '부부가 함께 사면 더해서']],
+  move: [['sale', '지금 집을 팔면 받을 가격', '억원', '최근 실거래가를 참고하세요'], ['jeonse', '돌려줄 전세금', '억원', '세입자가 없으면 0'], ['debt', '갚을 대출', '억원', '주택담보대출과 이 집을 담보로 받은 다른 대출까지. 없으면 0'], ['cash', '더 보탤 돈', '억원', '예금·주식 등. 없으면 0'], ['income', '1년 소득 (세금 떼기 전)', '만원', '부부가 함께 사면 더해서']],
 };
 const unitOf = u => (u === '억원' ? 1e8 : 1e4);
 const show = (v, u) => (v == null ? '' : +(v / unitOf(u)).toFixed(2));
@@ -51,7 +51,7 @@ const LOCK = { ltv: '집값에 비해 빌릴 수 있는 비율', cap: '집값별
 const TERMS = [['LTV', '집값의 몇 %까지 빌릴 수 있는지예요. 서울은 보통 40%, 생애최초는 70%예요.'], ['DSR', '1년 소득 중 대출 갚는 데 쓸 수 있는 비율이에요. 은행은 40%까지 봐요.'], ['스트레스 금리', '나중에 금리가 오를 것까지 쳐서 심사하는 방식이에요. 실제 이자는 아니지만 한도가 줄어요.'], ['토지거래허가', '서울 전체와 경기 일부는 살 때 허가를 받고, 직접 들어가 2년 살아야 해요.'], ['59㎡ · 84㎡', '각각 옛날 25평형, 34평형 정도예요.']];
 
 const GO = '<svg class="go"><use href="#i-chevron"/></svg>';
-export function renderHome(root, { p, r, budget, size, region, saved, checks, reports = [], market, plan = {}, goal }, nav) {
+export function renderHome(root, { p, r, budget, size, region, saved, checks, reports = [], market, plan = {}, goal, mv }, nav) {
   if (!r) {
     root.innerHTML = `<section class="screen home"><div class="page-head"><h1>안녕하세요!</h1></div>
       <button class="st-pick" data-start><b>내 예산 계산하기</b><small>1분이면 돼요</small></button>
@@ -66,11 +66,12 @@ export function renderHome(root, { p, r, budget, size, region, saved, checks, re
   const word = region === 'seoul' ? '구' : region === 'gyeonggi' ? '시' : '동네';
   const steps = [['money', '내 예산 알기', true, null], ['goal', '목표 집값 정하기', !!plan.goal, '목표 집 계획에서 정해요'], ['pick', '마음에 드는 집 3곳 담기', saved.length >= 3, `지금 ${saved.length}곳`], ['visit', '직접 가 보고 보고서 쓰기', reports.length > 0, reports.length ? `${reports.length}곳 기록했어요` : '낮과 저녁에 한 번씩'], ['bank', '은행 두 곳에서 한도 확인', !!checks.bank, '이 앱의 숫자는 참고용이에요'], ['pay', '한 달 상환액이 감당할 만한지 확인', !!(goal && plan.maxPay && goal.monthly <= plan.maxPay), !goal || !plan.maxPay ? '목표 집 계획에서 한도를 정해요' : goal.monthly <= plan.maxPay ? '정한 한도 안이에요' : '정한 한도를 넘어요'], ['calm', '일주일 뒤에도 사고 싶은지 생각하기', !!checks.calm, '급한 마음이면 한 번 쉬어 가요'], ['check', '계약 전 등기부등본 확인', !!checks.check, '집주인과 빚을 확인해요']];
   root.innerHTML = `<section class="screen home">
-    <article class="h-hero"><div class="h-hero-top"><p>살 수 있는 집값</p><button class="h-chip" data-edit>숫자 고치기</button></div>
-      <div class="h-amount" style="margin:8px 0 14px">${budget > 0 ? wonw(budget) : '아직 어려워요'}</div>
-      ${budget > 0 ? `<div class="rd-sum"><div><span>내 돈</span><b>${wonw(r.cash)}</b></div><div><span>대출</span><b>+${wonw(r.loan)}</b></div><div><span>세금·중개비·이사비</span><b>−${wonw(r.costs)}</b></div></div>
+    <article class="h-hero"><div class="h-hero-top"><p>${mv ? '지금 집을 팔고 살 수 있는 집값' : '살 수 있는 집값'}</p><button class="h-chip" data-edit>숫자 고치기</button></div>
+      <div class="h-amount" style="margin:8px 0 14px">${budget > 0 ? wonw(budget) : '아직 어려워요'}</div>${mv && budget > 0 ? `<p class="mv-line ${mv.diff >= 0 ? 'up' : ''}">${mv.diff === 0 ? '지금 집과 같은 값이에요' : `지금 집보다 <b>${wonw(Math.abs(mv.diff))}</b> ${mv.diff > 0 ? '높은 집까지 갈 수 있어요' : '낮은 집이에요'}`}</p>` : ''}
+      ${budget > 0 ? `<div class="rd-sum">${mv ? `<div><span>집 팔고 남는 돈</span><b>${wonw(mv.net)}</b></div><div><span>더 보탤 돈${mv.partner ? ' (함께)' : ''}</span><b>+${wonw(r.cash - mv.net)}</b></div>` : `<div><span>내 돈</span><b>${wonw(r.cash)}</b></div>`}<div><span>대출</span><b>+${wonw(r.loan)}</b></div><div><span>세금·중개비·이사비</span><b>−${wonw(r.costs)}</b></div></div>
       <p style="margin-top:12px;font-size:15px;line-height:1.6">${r.loan > 0 ? `한 달에 약 <b style="color:#fff">${Math.round(r.monthly / 1e4).toLocaleString()}만원</b>씩 30년 갚아요(금리 5%). 대출을 더 못 받는 이유는 ${LOCK[r.lock] || '한도'} 때문이에요.` : '소득이 없으면 대출이 거의 나오지 않아요.'}</p><button class="h-btn" data-feed>이 예산으로 집 넘겨보기 <svg><use href="#i-chevron"/></svg></button>` : '<p>내 돈이 세금과 중개비보다 적어요. 숫자를 다시 확인해 보세요.</p>'}</article>
 
+    ${mv ? moveCard(mv, r) : ''}
     <div class="card nav-list">
       <button data-plan><span class="h-tile-icon"><svg><use href="#i-flag"/></svg></span><span><strong>목표 집 계획</strong><small>${goal ? `${wonw(plan.goal)}까지 ${goal.gap >= 0 ? '살 수 있어요' : `${wonw(-goal.gap)} 모자라요`}` : '목표를 정하면 모자란 돈을 계산해요'}</small></span>${GO}</button>
       <button data-saved><span class="h-tile-icon"><svg><use href="#i-cart"/></svg></span><span><strong>담은 집</strong><small>${saved.length ? `${saved.length}곳 비교하기` : '지도에서 마음에 드는 집을 담아요'}</small></span>${GO}</button>
@@ -104,6 +105,11 @@ export function renderHome(root, { p, r, budget, size, region, saved, checks, re
   $('[data-rep]').forEach(b => (b.onclick = () => nav.openReports()));
   $('[data-saved]').forEach(b => (b.onclick = () => nav.openCart()));
 }
+const moveCard = (m, r) => `<div class="card mv-card">${m.short ? `<h3>팔아도 갚을 돈이 남아요</h3><p class="note">전세금과 대출을 모두 갚으려면 ${wonw(m.short)}이 더 있어야 해요. 숫자를 다시 확인해 보세요.</p>` : m.diff < 0 ? `<h3>지금 집과 같은 값으로 옮기려면</h3>${m.needIncome ? '<p class="note">둘 중 하나만 채워도 돼요.</p>' : ''}
+      <div class="h-list-row h-row"><span>1년 소득이</span><b>${m.needIncome ? `${wonw(m.needIncome)} 이상` : '늘어도 대출 한도에 걸려요'}</b></div>
+      <div class="h-list-row h-row"><span>더 보탤 돈이</span><b>${wonw(m.needCash)} 더</b></div>` : '<h3>옮기면 이렇게 바뀌어요</h3>'}
+      ${m.short ? '' : `<div class="mv-debt"><div><small>지금 갚을 돈</small><strong>${wonw(m.owed)}</strong></div><svg><use href="#i-chevron"/></svg><div><small>옮긴 뒤 대출</small><strong>${wonw(r.loan)}</strong></div></div>
+      <p class="note">${r.loan < m.owed ? `갚을 돈은 ${wonw(m.owed - r.loan)} 줄어요.${m.diff < 0 ? ' 집값은 낮아져도 빚이 가벼워지는 선택이에요.' : ''}` : `갚을 돈은 ${wonw(r.loan - m.owed)} 늘어요.`}${m.jeonse ? ' 지금 갚을 돈에는 돌려줄 전세금도 들어 있어요.' : ''}${m.diff < 0 ? ' 급하지 않다면 소득이나 대출이 바뀔 때마다 다시 계산해 보세요.' : ''}</p>`}</div>`;
 const marketCard = m => `<button class="road-entry" data-market><span class="h-chip">지금 서울 시장</span><strong>${m.icon} ${m.title}</strong><small>${NEWS.short} (${NEWS.src})</small><svg><use href="#i-chevron"/></svg></button>`;
 const terms = () => `<div class="card st-terms"><h3>모르는 말이 있나요?</h3>${TERMS.map(([a, b]) => `<details><summary>${a}</summary><p>${b}</p></details>`).join('')}</div>`;
 
@@ -129,7 +135,7 @@ export function renderInfo(root, { p, canSave }, nav) {
       <div class="h-split"><button class="h-btn sub" data-exp>백업 만들기</button><button class="h-btn sub" data-imp>백업 불러오기</button></div><input type="file" accept=".json,application/json" data-file hidden></div>
     <button class="road-entry thin" data-tuto><strong>사용법 다시 보기</strong><small>내집이가 1분 안에 알려 드릴게요</small><svg><use href="#i-chevron"/></svg></button>
     <div class="card"><h3>모두 지우기</h3><p class="note">${canSave ? '숫자, 담은 집, 보고서와 사진을 지우고 처음부터 시작해요.' : '이 브라우저에서는 저장이 안 돼요. 닫으면 숫자가 사라져요.'}</p><button class="h-btn danger" data-reset>모든 기록 지우기</button></div>
-    <p class="source">헬로! 내집마련 1.2 · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
+    <p class="source">헬로! 내집마련 1.3 · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
   root.querySelector('[data-start]').onclick = () => nav.start();
   const file = root.querySelector('[data-file]'); root.querySelector('[data-exp]').onclick = () => nav.exportData(); root.querySelector('[data-imp]').onclick = () => file.click();
   file.onchange = async () => { const f = file.files[0]; if (f) nav.importData(await f.text()); file.value = ''; };
