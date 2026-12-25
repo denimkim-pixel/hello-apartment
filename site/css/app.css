@@ -593,3 +593,46 @@ body[data-screen=chapter] .top .icon-btn { display: none; }
 .todo ul { padding-left: 18px; margin: 6px 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; }
 .todo em { font-style: normal; color: #ffe28a; font-size: 13px; }
 .cchart .halo { paint-order: stroke; stroke: #16213a; stroke-width: 4px; fill: #E8EDF5; }
+
+/* 🏘 동네 비교 */
+.ctabs { margin-bottom: 14px; } .ctabs button { font-size: 15px; font-weight: 800; }
+.cmp .verdict { border: 2px solid #8A93A6; }
+.cmp .verdict.wide { border-color: #FF8A65; } .cmp .verdict.narrow { border-color: #4DD0A8; } .cmp .verdict.same { border-color: #FFD54F; }
+.cmp .verdict p { font-size: 19px; font-weight: 800; line-height: 1.45; margin: 6px 0; }
+.cmp .verdict small { color: var(--muted); font-size: 12.5px; }
+.vtag { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 10px; background: var(--bg); color: var(--sub); }
+.verdict.wide .vtag { color: #FF8A65; } .verdict.narrow .vtag { color: #4DD0A8; } .verdict.same .vtag { color: #FFD54F; }
+.chips.sel { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.chips.sel .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; padding: 9px 10px 9px 12px; border: 2px solid var(--c, var(--line2)); background: var(--card); color: var(--text, #fff); }
+.chips.sel .chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.chips.sel .chip button { background: none; border: 0; color: var(--muted); font-size: 15px; padding: 0 2px; }
+.chips.sel .chip.add { border-style: dashed; color: var(--sub); }
+.note.warn { color: #FFB37A; }
+.picker input { width: 100%; padding: 13px 14px; font-size: 17px; border-radius: 12px; border: 1px solid var(--line2); background: var(--bg); color: var(--text, #fff); }
+.picker .hits { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; max-height: 260px; overflow-y: auto; }
+.picker .hits button { padding: 10px 12px; font-size: 15px; border-radius: 10px; background: var(--bg); color: var(--text, #fff); border: 1px solid var(--line2); }
+.picker .hits small { color: var(--muted); font-size: 11.5px; }
+.cmp .ctl { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.cmp .ctl.wrap { flex-wrap: wrap; }
+.cmp .ctl .seg { flex: 1; margin: 0; }
+.cmp select { padding: 11px 10px; font-size: 15px; font-weight: 700; border-radius: 12px; background: var(--bg); color: var(--text, #fff); border: 1px solid var(--line2); }
+.cmpchart .endlab { font-size: 12px; font-weight: 800; font-family: ui-monospace, monospace; }
+.arow { border-left: 5px solid var(--c); padding: 10px 0 10px 12px; margin: 8px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+.arow-h b { font-size: 17px; } .arow-h small { display: block; font-size: 12px; color: var(--muted); } .arow-h em { font-style: normal; color: #FFB37A; }
+.agrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 6px; margin-top: 8px; }
+.agrid span { display: block; font-size: 11.5px; color: var(--muted); }
+.agrid b { font-size: 17px; font-family: ui-monospace, monospace; }
+.agrid b.up { color: #FF8A65; } .agrid b.dn { color: #7FD3F0; }
+.gsel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.gsel label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--sub); }
+.gsel select { width: 100%; }
+.gnow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; text-align: center; }
+.gnow > div { background: var(--bg); border-radius: 12px; padding: 10px 4px; }
+.gnow span { display: block; font-size: 12px; color: var(--muted); } .gnow b { font-size: 20px; color: #FFD54F; font-family: ui-monospace, monospace; }
+.ratios { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; color: var(--muted); margin: 4px 0; }
+.ratios b { color: var(--text, #fff); font-family: ui-monospace, monospace; } .ratios .est { font-style: italic; opacity: .7; }
+.rks { display: grid; gap: 4px; }
+.rk { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; padding: 11px 12px; border-radius: 12px; background: var(--bg); border: 1px solid transparent; color: var(--text, #fff); font-size: 15.5px; text-align: left; }
+.rk.on { border-color: #FFD54F; } .rk em { font-style: normal; color: var(--muted); font-family: ui-monospace, monospace; }
+.rk b { font-family: ui-monospace, monospace; } .rk b.up { color: #FF8A65; } .rk b.dn { color: #7FD3F0; }
+.cmp .ctl { flex-wrap: wrap; } .cmp .ctl .seg { flex: 1 1 100%; } .cmp .ctl select { flex: 1; }

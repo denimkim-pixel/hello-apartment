@@ -14,6 +14,7 @@ import { pickRungs, simulateLadder } from './calc/ladder.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
 import { renderMe } from './screens/me.js';
 import { renderCycle } from './screens/cycle.js';
+import { CMP_DEFAULT } from './screens/compare.js';
 import { SCENARIOS, scenarioBuy, scenarioMax } from './calc/me.js';
 const { ME } = await import('./data/me.js').catch(() => import('./data/me.sample.js'));
 import { COMPLEXES } from './data/homes.js';
@@ -26,7 +27,7 @@ const root = document.getElementById('app');
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ region: state.region, values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, dates: state.dates, checks: state.checks, budget: state.budget, size: state.size, mode: state.mode, me: state.me, scn: state.scn }));
+    localStorage.setItem(KEY, JSON.stringify({ region: state.region, values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, dates: state.dates, checks: state.checks, budget: state.budget, size: state.size, mode: state.mode, me: state.me, scn: state.scn, cycleTab: state.cycleTab, cmp: { ...state.cmp, adding: false, q: '' } }));
   } catch { /* 저장 불가 환경 */ }
 };
 
@@ -34,6 +35,7 @@ const stored = load();
 const state = {
   screen: 'me', // 앱을 열면 내 갈아타기 판 (7단계 여정은 일반용으로 숨김)
   me: { ...ME.v, ...(stored.me || {}) }, scn: stored.scn || 'solo', game: false,
+  cycleTab: stored.cycleTab || 'all', cmp: { ...CMP_DEFAULT, ...(stored.cmp || {}), rank: { ...CMP_DEFAULT.rank, ...((stored.cmp || {}).rank || {}) } },
   profile: stored.profile || null,
   draft: { ...PROFILE_DEFAULT }, obStep: 0,
   seen: stored.seen || {},     // 퀘스트용 방문 기록
@@ -206,6 +208,8 @@ const nav = {
   },
   openCycle() { state.screen = 'cycle'; render(); },
   setCycleReg(r) { state.cycleReg = r; render(false); },
+  setCycleTab(t) { state.cycleTab = t; save(); render(); },
+  setCmp(patch) { state.cmp = { ...state.cmp, ...patch }; save(); render(false); },
   openWatch(id, size) { state.size = size; nav.openComplex(id); },
   start(mode) { state.mode = mode; state.step = 0; state.screen = 'form'; save(); render(); },
   set(k, v) { state.saved[state.mode] = { ...(state.saved[state.mode] || {}), [k]: v }; save(); },
@@ -327,7 +331,7 @@ function render(top = true) {
     }
     case 'buy': case 'move': renderChecklist(root, { kind: state.screen, dates: state.dates, checks: state.checks, mode: state.profile ? state.profile.mode : 'afford' }, nav); break;
     case 'me': renderMe(root, { ME, v: state.me, scn: state.scn }, nav); break;
-    case 'cycle': renderCycle(root, { reg: state.cycleReg || 'seoul' }, nav); break;
+    case 'cycle': renderCycle(root, { reg: state.cycleReg || 'seoul', tab: state.cycleTab || 'all', cmp: state.cmp }, nav); break;
     case 'map': renderMap(root, ex, nav); break;
     case 'gu': renderGu(root, ex, nav); break;
     case 'complex': {

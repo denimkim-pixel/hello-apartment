@@ -1,5 +1,6 @@
 // 🔄 부동산 시장 사이클 — 거래량·가격·신고가·금리·M2로 지금 국면을 봐요
 import { esc } from '../format.js';
+import { renderCompare } from './compare.js';
 
 const REG = { seoul: '서울', gyeonggi: '경기', incheon: '인천' };
 const COL = { seoul: '#7FB8FF', gyeonggi: '#8FD6B0', incheon: '#F0A6CA' };
@@ -90,7 +91,19 @@ function honeycomb(pts, color) {
 const legend = items => `<div class="clg">${items.map(([t, c, dash]) => `<span><i style="${dash ? `border-top:3px dashed ${c};background:none` : `background:${c}`}"></i>${t}</span>`).join('')}</div>`;
 const pct = (v, d = 0) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(d)}%`;
 
-export async function renderCycle(root, { reg = 'seoul' }, nav) {
+const TABS = `<div class="seg ctabs">TABBTN</div>`;
+const tabBar = tab => TABS.replace('TABBTN', [['all', '🔄 전체 사이클'], ['cmp', '🏘 동네 비교']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-ctab="${k}">${l}</button>`).join(''));
+function bindTabs(root, nav) { root.querySelectorAll('[data-ctab]').forEach(b => (b.onclick = () => nav.setCycleTab(b.dataset.ctab))); }
+
+export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp }, nav) {
+  if (tab === 'cmp') {
+    if (!root.querySelector('.screen.cmp')) {
+      root.innerHTML = `<section class="screen cycle cmp"><h2>🏘 동네 비교</h2>${tabBar('cmp')}<div class="cmp-body"><p class="note center">불러오는 중…</p></div></section>`;
+      bindTabs(root, nav);
+    }
+    await renderCompare(root, cmp, nav);
+    return;
+  }
   root.innerHTML = '<section class="screen cycle"><p class="note center">불러오는 중…</p></section>';
   const d = await load();
   if (!d) { root.innerHTML = '<section class="screen cycle"><p class="note center">사이클 데이터가 없어요.</p></section>'; return; }
@@ -116,6 +129,7 @@ export async function renderCycle(root, { reg = 'seoul' }, nav) {
   root.innerHTML = `
     <section class="screen cycle">
       <h2>🔄 부동산 시장 사이클</h2>
+      ${tabBar('all')}
       <div class="seg rtabs">${Object.entries(REG).map(([k, l]) => `<button class="${k === reg ? 'on' : ''}" data-reg="${k}">${l}</button>`).join('')}</div>
 
       <div class="card phase ${ph[3]}">
@@ -169,4 +183,5 @@ export async function renderCycle(root, { reg = 'seoul' }, nav) {
       <p class="source">출처: 국토교통부 아파트매매 실거래가(해제 제외, ${esc(d.asOf)}까지 · 최근 달은 신고 기한 30일 때문에 덜 집계) · 기준금리 한국은행 · KB·M2는 매미님 제공 숫자</p>
     </section>`;
   root.querySelectorAll('[data-reg]').forEach(b => (b.onclick = () => nav.setCycleReg(b.dataset.reg)));
+  bindTabs(root, nav);
 }
