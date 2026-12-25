@@ -241,7 +241,7 @@ export function renderComplex(root, { budget, size, complex: c, gap, inCart }, n
         </div>
         <p class="note">이름으로 검색해서 열려요. 같은 이름 단지가 여럿이면 동네를 확인하세요.</p></div>
       <div class="actions col">
-        <button class="primary" data-act="cand">${has ? '✓ 장바구니에 있어요 · 보러 가기' : '🛒 장바구니 담기'}</button>
+        <button class="primary" data-act="cand">${has ? '✓ 담았어요 · 보러 가기' : '🛒 이 집 담기'}</button>
       </div>
       ${sampleBanner}
     </section>`;

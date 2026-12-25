@@ -144,7 +144,7 @@ function startGame() {
 
 let resetArmed = false, noteArmed = null;
 // 지도 예산 계산식: 이 가격의 집을 살 때 내 돈·대출·부대비용
-const LOCK_TXT = { ltv: '집값 비율(LTV)', cap: '가격대별 상한', dsr: '소득(DSR)', wanted: '희망액' };
+const LOCK_TXT = { ltv: '집값 비율(LTV)', cap: '가격대별 상한', dsr: '소득(DSR)', wanted: '희망액', none: '추가 구입 대출 불가' };
 function budgetParts(price, size) {
   const sc = state.budgetFrom === 'scn' && SCENARIOS.find(x => x.id === state.scn);
   if (sc && sc.region) { const b = scenarioBuy(sc, state.me, price, size); return { ...b, lock: LOCK_TXT[b.lock] || b.lock }; }

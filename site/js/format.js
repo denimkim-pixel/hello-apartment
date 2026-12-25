@@ -18,3 +18,8 @@ export const pct = (r, d = 1) => (r * 100).toFixed(d).replace(/\.0$/, '') + '%';
 export function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+/** 끝에 '원'까지 붙인 금액 (0원, 5,000만원, 1.2억원) */
+export const wonw = v => { const t = won(v); return t.endsWith('원') ? t : t + '원'; };
+/** 받침에 맞는 와/과 */
+export const wa = s => { const c = s.charCodeAt(s.length - 1) - 0xac00; return s + (c >= 0 && c <= 11171 && c % 28 ? '과' : '와'); };

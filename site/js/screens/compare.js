@@ -1,12 +1,12 @@
 // 🏘 동네 비교 — 같은 단지·같은 면적 기준 지수로 동네끼리, 내 동네와 목표 동네의 격차를 봐요
-import { esc } from '../format.js';
+import { esc, wa } from '../format.js';
 
 const COLORS = ['#C8553D', '#1B8A6B', '#B58B2A', '#7A5AA8'];
 const TYPE = { gu: '서울 구', si: '경기 시', life: '인천 생활권', dong: '동', custom: '묶음' };
 const SIZE = { all: '59+84㎡', 59: '59㎡', 84: '84㎡' };
 export const CMP_DEFAULT = {
-  sel: ['gu:11530', 'gu:11470', 'incheon:송도', 'custom:위례'],
-  start: 2017, size: 'all', mine: 'gu:11530', target: 'gu:11470', gsize: '59',
+  sel: ['seoul:구로', 'seoul:양천', 'incheon:송도', 'custom:위례'],
+  start: 2017, size: 'all', mine: 'seoul:구로', target: 'seoul:양천', gsize: '59',
   rank: { type: 'gu', per: 3, size: 'all', dir: -1 }, q: '', adding: false,
 };
 
@@ -108,9 +108,9 @@ export async function renderCompare(root, st, nav) {
   else {
     const amt = `${Math.abs(g.dg / 100).toFixed(1)}억`, r3 = g.ratio.at(-4).toFixed(2), r0 = g.ratio.at(-1).toFixed(2);
     const moneyWide = g.dg > 0;
-    if (g.verdict === 'same') head = `최근 3년, ${name(mine)}과 ${name(target)} 격차는 비슷해요 · 금액 차이 ${amt} ${moneyWide ? '늘어남' : '줄어듦'}, 배율 ${r3}→${r0}배`;
-    else if ((g.verdict === 'wide') === moneyWide) head = `최근 3년, ${name(mine)}과 ${name(target)} 격차는 ${amt} ${moneyWide ? '벌어졌어요' : '좁혀졌어요'} · 배율 ${r3}→${r0}배`;
-    else head = `최근 3년, ${name(mine)}과 ${name(target)} 금액 차이는 ${amt} ${moneyWide ? '늘었지만' : '줄었지만'} 배율은 ${r3}→${r0}배로 ${g.verdict === 'wide' ? '벌어졌어요' : '좁혀졌어요'}`;
+    if (g.verdict === 'same') head = `최근 3년, ${wa(name(mine))} ${name(target)} 격차는 비슷해요 · 금액 차이 ${amt} ${moneyWide ? '늘어남' : '줄어듦'}, 배율 ${r3}→${r0}배`;
+    else if ((g.verdict === 'wide') === moneyWide) head = `최근 3년, ${wa(name(mine))} ${name(target)} 격차는 ${amt} ${moneyWide ? '벌어졌어요' : '좁혀졌어요'} · 배율 ${r3}→${r0}배`;
+    else head = `최근 3년, ${wa(name(mine))} ${name(target)} 금액 차이는 ${amt} ${moneyWide ? '늘었지만' : '줄었지만'} 배율은 ${r3}→${r0}배로 ${g.verdict === 'wide' ? '벌어졌어요' : '좁혀졌어요'}`;
   }
 
   const startOpts = ends.slice(0, -3).map(y => `<option value="${y}" ${y === cmp.start ? 'selected' : ''}>${y}년</option>`).join('');

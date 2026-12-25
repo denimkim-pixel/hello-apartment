@@ -5,3 +5,4 @@ raw/
 .secrets/
 __pycache__/
 site/js/data/me.js
+dist/

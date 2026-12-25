@@ -1,7 +1,7 @@
 // 내 갈아타기 시나리오 계산 — 개인 상황(ME.v)을 받아 시나리오별 현금·대출·살 수 있는 집값을 내요.
-import { loanLimit, principalFromMonthly } from './loan.js';
+import { loanLimit } from './loan.js';
 import { brokerFee, buyCosts } from './buy.js';
-import { LOAN, EOK } from '../rules-2026.js';
+import { EOK } from '../rules-2026.js';
 
 export const RATE = 5, YEARS = 30; // 2026.12.15 5대 은행 주담대 변동 4.47~6.51%
 
@@ -11,13 +11,8 @@ export function saleNet(v) {
   return { fee, net: v.sellPrice - fee - v.jeonse - v.secured, overTax: v.sellPrice > 12 * EOK };
 }
 
-// 비규제지역(인천) 2주택: LTV 60% · 가격 상한 없음 · DSR 그대로
-function loanNonReg(price, income) {
-  const byLtv = price * 0.6;
-  const byDsr = principalFromMonthly(income * LOAN.dsr / 12, RATE + LOAN.stressAdd, YEARS);
-  const amount = Math.floor(Math.min(byLtv, byDsr) / 1e6) * 1e6;
-  return { amount, binding: byLtv <= byDsr ? 'ltv' : 'dsr' };
-}
+// 집을 안 팔고 수도권에 한 채 더: 추가 구입 주택담보대출은 나오지 않아요
+function loanSecond() { return { amount: 0, binding: 'none' }; }
 
 // 문구는 일반형. 내 사정에 맞는 문구는 data/me.js의 scn에서 덮어써요(공개 저장소에 안 올라감).
 export const SCENARIOS = [
@@ -37,7 +32,7 @@ export function scenarioBuy(sc, v, price, area) {
   const cash = sc.cash(v), income = sc.income(v);
   const loan = sc.reg
     ? loanLimit({ price, income, ratePct: RATE, years: YEARS, firstHome: false })
-    : loanNonReg(price, income);
+    : loanSecond();
   const costs = buyCosts({ price, area }).total - price;
   return { cash, loan: loan.amount, lock: loan.binding, costs, gap: cash + loan.amount - price - costs };
 }

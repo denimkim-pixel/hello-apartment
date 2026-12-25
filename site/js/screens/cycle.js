@@ -1,6 +1,8 @@
 // 🔄 부동산 시장 사이클 — 거래량·가격·신고가·금리·M2로 지금 국면을 봐요
 import { esc } from '../format.js';
 import { renderCompare } from './compare.js';
+import { extraCards } from './extra.js';
+import { NEWS } from '../data/extra.js';
 
 const REG = { seoul: '서울', gyeonggi: '경기', incheon: '인천' };
 const COL = { seoul: '#C8553D', gyeonggi: '#1B8A6B', incheon: '#B58B2A' };
@@ -18,7 +20,7 @@ const M2 = [2250, 2396, 2551, 2725.5, 2944, 3242, 3653.4, 3803.4, 3920.9, 4203.6
 const KBC = { 서울: '#C8553D', 수도권: '#B58B2A', 경기: '#1B8A6B', 인천: '#7A5AA8' };
 
 let DATA = null;
-async function load() {
+export async function load() {
   if (DATA) return DATA;
   try { const r = await fetch(new URL('../data/real/cycle.json', import.meta.url)); DATA = r.ok ? await r.json() : null; } catch { DATA = null; }
   return DATA;
@@ -38,7 +40,7 @@ export function phaseOf(vc, pc) {
   if (pc < -0.01) return vc < 0 ? 'down' : 'bot1';
   return vc < 0 ? 'top' : 'bot2';
 }
-function series(d, reg) {
+export function series(d, reg) {
   const r = d[reg], M = d.months, out = [];
   const last = M.length - 3; // 마지막 두 달은 신고(30일)가 덜 됨 → 제외
   for (let t = 11; t <= last; t++) {
@@ -95,10 +97,10 @@ const TABS = `<div class="seg ctabs">TABBTN</div>`;
 const tabBar = tab => TABS.replace('TABBTN', [['all', '🔄 전체 사이클'], ['cmp', '🏘 동네 비교']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-ctab="${k}">${l}</button>`).join(''));
 function bindTabs(root, nav) { root.querySelectorAll('[data-ctab]').forEach(b => (b.onclick = () => nav.setCycleTab(b.dataset.ctab))); }
 
-export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp }, nav) {
+export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp, pub = false }, nav) {
   if (tab === 'cmp') {
     if (!root.querySelector('.screen.cmp')) {
-      root.innerHTML = `<section class="screen cycle cmp"><div class="page-head"><h1>Mr.부동산</h1><p>내 동네와 가고 싶은 동네, 격차가 벌어지나 좁혀지나</p></div>${tabBar('cmp')}<div class="cmp-body"><p class="note center">불러오는 중…</p></div></section>`;
+      root.innerHTML = `<section class="screen cycle cmp"><div class="page-head"><h1>Mr.부동산</h1><p>내 동네와 가고 싶은 동네, 격차가 벌어지나 좁혀지나</p></div>${pub ? '' : tabBar('cmp')}<div class="cmp-body"><p class="note center">불러오는 중…</p></div></section>`;
       bindTabs(root, nav);
     }
     await renderCompare(root, cmp, nav);
@@ -129,13 +131,14 @@ export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp }, nav
   root.innerHTML = `
     <section class="screen cycle">
       <div class="page-head"><h1>Mr.부동산</h1><p>거래량·가격·금리로 지금 시장이 어디쯤인지</p></div>
-      ${tabBar('all')}
+      ${pub ? '' : tabBar('all')}
       <div class="seg rtabs">${Object.entries(REG).map(([k, l]) => `<button class="${k === reg ? 'on' : ''}" data-reg="${k}">${l}</button>`).join('')}</div>
 
       <div class="card phase ${ph[3]}">
         <p class="ph-k">${REG[reg]} 아파트 · ${now.m.replace('-', '년 ')}월 기준</p>
         <p class="ph-n">${ph[0]} ${ph[1]}</p>
         <p class="ph-s">${ph[2]} · 6개월 거래 ${pct(now.vc)} · 값 ${pct(now.pc, 1)}</p>
+        ${reg === 'seoul' ? `<p class="ez-news">📌 ${NEWS.text} <small>(${NEWS.src})</small></p>` : ''}
         <div class="ph-all">${all.map(a => `<span class="${a.k === reg ? 'on' : ''}">${REG[a.k]} ${a.ph[0]} ${a.ph[1]}</span>`).join('')}</div>
       </div>
 
@@ -163,28 +166,21 @@ export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp }, nav
         ${lineChart([{ data: rate, color: '#24684d', w: 2.5 }], M, { step: true, unit: '%', fmt: v => v.toFixed(1) })}
         <p class="note">금리가 내려가기 시작하면 6~12개월 뒤 거래가 살아나는 경우가 많았어요(2019·2020, 2024~25). 2026년 7·8·11월에 올라 3.25%.</p></div>
 
-      <div class="card"><h3>⑤ 통화량(M2) vs 집값 <small>2016.1 = 100 · 연 1회</small></h3>
+      ${pub ? '' : `<div class="card"><h3>⑤ 통화량(M2) vs 집값 <small>2016.1 = 100 · 연 1회</small></h3>
         ${legend([...Object.keys(KB).map(k => [k, KBC[k]]), ['M2', '#223b31', true]])}
         ${lineChart([...Object.entries(KB).map(([k, v]) => ({ data: v.map(x => (x / v[0]) * 100), color: KBC[k], w: 2 })), { data: m2i, color: '#223b31', w: 3.5, dash: '7 5' }], YRS.map(String), { ref: 100 })}
         <h4>M2 대비 집값 (지역 지수 ÷ M2 지수 × 100)</h4>
         ${lineChart(Object.entries(KB).map(([k, v]) => ({ data: v.map((x, i) => (x / v[0]) * 100 / m2i[i] * 100), color: KBC[k], w: 2 })), YRS.map(String), { ref: 100, h: 150 })}
-        <p class="note">100 위 = 돈 풀린 것보다 더 오름(비싸짐), 아래 = 덜 오름. 2026년 서울 113 · 수도권 95 · 경기 84 · 인천 80. KB 전체 주택 평균가(매년 1월)와 한국은행 M2(2026년은 구M2) 기준, 직접 넣은 숫자.</p></div>
+        <p class="note">100 위 = 돈 풀린 것보다 더 오름(비싸짐), 아래 = 덜 오름. 2026년 서울 113 · 수도권 95 · 경기 84 · 인천 80. KB 전체 주택 평균가(매년 1월)와 한국은행 M2(2026년은 구M2) 기준, 직접 넣은 숫자.</p></div>`}
 
-      <div class="card todo"><h3>🧩 다음에 붙일 지표</h3>
-        <ul>
-          <li><b>전세가율</b> (매매가 대비 전세가) — 높아지면 갭이 줄어 매수 전환이 쉬워져요. <em>공공데이터포털에서 "아파트 전월세 실거래가" 활용신청만 하면 지금 키로 바로 받을 수 있어요.</em></li>
-          <li><b>입주 물량</b> — 2~3년 뒤 공급. 입주가 몰리는 해엔 전세가·매매가가 눌려요.</li>
-          <li><b>미분양</b> — 늘면 하락, 줄면 바닥 신호. 특히 "준공 후 미분양".</li>
-          <li><b>주택구입부담지수·PIR</b> — 소득 대비 집값. 역대 고점 근처면 더 오르기 어려워요.</li>
-          <li><b>가계대출 증가율·주담대 금리</b> — 대출 규제·금리가 실제 돈줄을 얼마나 조이는지.</li>
-        </ul>
-        <p class="note">입주·미분양·부담지수는 한국부동산원·국토부·주택금융공사 자료라 키를 따로 받아야 해요.</p></div>
+      <div class="section-top"><h2>함께 볼 지표</h2></div>
+      ${extraCards()}
 
       <div class="card h-links"><h3>공식 정보 확인</h3>
         <div class="h-list-row"><a href="https://rt.molit.go.kr/" target="_blank" rel="noopener">국토교통부 실거래가 공개시스템</a><small>실거래가격 조회</small></div>
         <div class="h-list-row"><a href="https://www.reb.or.kr/r-one/" target="_blank" rel="noopener">한국부동산원 부동산통계정보</a><small>주택가격·전세가격·미분양 통계</small></div>
         <div class="h-list-row"><a href="https://www.bok.or.kr/" target="_blank" rel="noopener">한국은행</a><small>기준금리·M2 등 경제지표</small></div></div>
-      <p class="source">출처: 국토교통부 아파트매매 실거래가(해제 제외, ${esc(d.asOf)}까지 · 최근 달은 신고 기한 30일 때문에 덜 집계) · 기준금리 한국은행 · KB·M2는 직접 넣은 숫자</p>
+      <p class="source">출처: 국토교통부 아파트매매 실거래가(해제 제외, ${esc(d.asOf)}까지 · 최근 달은 신고 기한 30일 때문에 덜 집계) · 기준금리 한국은행${pub ? '' : ' · KB·M2는 직접 넣은 숫자'}</p>
     </section>`;
   root.querySelectorAll('[data-reg]').forEach(b => (b.onclick = () => nav.setCycleReg(b.dataset.reg)));
   bindTabs(root, nav);

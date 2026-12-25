@@ -12,14 +12,14 @@ export function balance(principal, ratePct, years, months) {
   return Math.max(0, monthlyPayment(principal, ratePct, years) * (1 - Math.pow(1 + r, -(n - k))) / r);
 }
 
-// 대출: 규제지역은 앱의 2026 규칙(LTV·가격대 상한·스트레스 DSR), 비규제는 LTV 70%(생애최초 80%) + DSR
+// 대출: 규제지역은 앱의 2026 규칙(LTV·가격대 상한·스트레스 DSR), 수도권 비규제는 LTV 70% + 상한 6억 + DSR
 function loanAt(p, price) {
   const existingAnnual = (p.existing || 0) * 12;
   if (p.reg) return loanLimit({ price, income: p.income, existingAnnual, ratePct: p.rate, years: p.years, firstHome: p.first });
   const stress = p.rate + LOAN.stressAdd;
   const room = Math.max(0, p.income * LOAN.dsr - existingAnnual);
   const byDsr = room <= 0 ? 0 : (room / 12) * (1 - Math.pow(1 + stress / 1200, -p.years * 12)) / (stress / 1200);
-  const byLtv = price * (p.first ? 0.8 : 0.7);
+  const byLtv = Math.min(price * 0.7, 6e8);
   const amount = Math.floor(Math.min(byLtv, byDsr) / 1e6) * 1e6;
   return { amount, binding: byLtv <= byDsr ? 'ltv' : 'dsr' };
 }

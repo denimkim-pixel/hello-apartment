@@ -41,9 +41,8 @@ export function capitalGainsTax(p) {
   let dr = 0;
   if (hold >= 3) {
     if (exemptOk && lived >= 2) {
-      const h = Math.min(hold, 10) * CGT.oneHome.holdPerYear;
-      const l = Math.min(lived, 10) * CGT.oneHome.livePerYear;
-      dr = Math.min(h, CGT.oneHome.cap) + Math.min(l, CGT.oneHome.cap);
+      const o = CGT.oneHome(+String(p.sold).slice(0, 4));
+      dr = Math.min(hold, 10) * o.hold + Math.min(lived, 10) * o.live;
     } else {
       dr = Math.min(hold * CGT.general.perYear, CGT.general.cap);
     }
