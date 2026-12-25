@@ -24,11 +24,6 @@ export function levers(v, sib, size) {
     ['내 소득이 없으면', up({ income: 0 })],
   ];
 }
-/** 동네 판정: 대표가가 예산의 5% 이내면 닿는 곳(동네 안에 더 싼 단지가 있으므로) */
-export function tier(price, max) {
-  const over = price - max;
-  return over <= max * 0.05 ? 'in' : over <= 2e8 ? 'near' : 'watch';
-}
 export function trend(a, home) {
   const i = a.i, L = i.length - 1, ch = (x, k) => (x[L] && x[L - k] ? x[L] / x[L - k] - 1 : null);
   const s = (f, t) => a.v.slice(f, t).reduce((p, c) => p + c, 0);

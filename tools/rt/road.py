@@ -9,7 +9,7 @@ W=lambda c,d,by:(c,d) in (('41131','창곡동'),('41450','학암동')) or (c=='1
 CAND={'dong:11530:개봉동':('11530',['개봉동']),'dong:11500:염창동':('11500',['염창동']),'dong:11500:등촌동':('11500',['등촌동']),'dong:11500:가양동':('11500',['가양동']),
  'dong:11500:마곡동':('11500',['마곡동']),'dong:11470:신정동':('11470',['신정동']),'dong:11530:신도림동':('11530',['신도림동']),'dong:11560:문래동':None,
  'dong:41210:철산동':('41210',['철산동']),'dong:11620:봉천동':('11620',['봉천동']),'dong:41173:평촌동':('41173',['평촌동']),'dong:41131:야탑동':None,
- 'dong:41135:야탑동':('41135',['야탑동']),'dong:41135:정자동':('41135',['정자동']),'dong:11560:신길동':('11560',['신길동']),'dong:11560:당산':None,'custom:위례':'W','incheon:송도':('28185',['송도동'])}
+ 'dong:41135:야탑동':('41135',['야탑동']),'dong:41135:정자동':('41135',['정자동']),'dong:11560:신길동':('11560',['신길동']),'custom:당산':('11560',['당산동','당산동1가','당산동2가','당산동3가','당산동4가','당산동5가','당산동6가']),'custom:위례':'W','incheon:송도':('28185',['송도동'])}
 def bk(a):
     a=float(a); return 59 if 52<=a<67 else 84 if 76<=a<90 else None
 MS=[(y,m) for y in range(2017,2027) for m in range(1,13)]; MI={x:i for i,x in enumerate(MS)}
@@ -75,7 +75,7 @@ for k,v in CAND.items():
         i=info[u]
         cx.append(dict(id=u[0],s=u[1],n=i[2],d=i[1],y=i[3],p=round(st.median(p6)/100),n6=len(p6),lo=round(min(p6)/100),v=f['v'],m2=round((math.exp(f['mom'])-1)*100),g2=round((math.exp(f['mm'])-1)*100),ok=bool(f.get('ok'))))
     cx.sort(key=lambda x:(-x['ok'],-x['v']))
-    res['areas'][k]={'i':idx[:FULL+1],'v':vol[:FULL+1],'p':size,'cx':cx[:14]}
+    res['areas'][k]={'i':idx[:FULL+1],'v':vol[:FULL+1],'p':size,'cx':cx[:14]+[c for c in cx[14:] if 1300<=c['p']<=1600]}
     i=idx[:FULL+1]; v6=sum(vol[FULL-5:FULL+1]); v0=sum(vol[FULL-11:FULL-5])
     print(k,size,'6m %.1f%% 12m %.1f%% 36m %.1f%% 고점비 %.1f%%'%tuple((i[-1]/x-1)*100 if x else float('nan') for x in (i[-7],i[-13],i[-37],max([x for x in i[24:72] if x] or [1]))),'거래',v6,v0,'픽',[(c['n'],c['s'],c['p'],c['m2'],c['g2'],c['v']) for c in cx if c['ok']][:5])
 json.dump(res,open(OUT,'w'),ensure_ascii=False,separators=(',',':'))
