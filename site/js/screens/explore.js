@@ -229,9 +229,10 @@ function bigChart(raw, budget) {
 
 /** 단지 정보: 건축물대장과 전월세 실거래에서 받은 것만 */
 function facts(c, size) {
-  const j = c.jeonse[size], p = c.price[size], o = [c.hh && ['세대수', `${c.hh.toLocaleString()}세대`], c.park && ['세대당 주차', `${c.park.toFixed(2)}대`], c.far && ['용적률', `${c.far}%`], c.bcr && ['건폐율', `${c.bcr}%`], j && ['전세 시세', won(j)], j && ['전세가율', `${Math.round(j / p * 100)}%`], j && ['집값에서 전세를 빼면', won(p - j)]].filter(Boolean);
+  const j = c.jeonse[size], p = c.price[size], o = [c.sub && ['지하철역까지 걸어서', c.sub.min > 20 ? '20분 넘게' : `${c.sub.min}분 이내`], c.hh && ['세대수', `${c.hh.toLocaleString()}세대`], c.park && ['세대당 주차', `${c.park.toFixed(2)}대`], c.far && ['용적률', `${c.far}%`], c.bcr && ['건폐율', `${c.bcr}%`], j && ['전세 시세', won(j)], j && ['전세가율', `${Math.round(j / p * 100)}%`], j && ['집값에서 전세를 빼면', won(p - j)]].filter(Boolean);
   return o.length ? `<div class="card"><h3>단지 정보</h3><div class="stats">${o.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
-    <p class="note">${c.shared ? '같은 번지에 있는 단지를 모두 합친 숫자예요. ' : ''}건축물대장${j ? '과 최근 1년 전세 계약의 중간값' : ''} 기준이에요(2026년 12월). 실제와 다를 수 있으니 계약 전에 확인하세요.</p></div>` : '';
+    ${c.sub && (c.sub.line || c.sub.st) ? `<p class="note">가까운 지하철: ${esc([c.sub.st, c.sub.line].filter(Boolean).join(' · '))}</p>` : ''}
+    <p class="note">${c.shared ? '같은 번지에 있는 단지를 모두 합친 숫자예요. ' : ''}건축물대장${j ? '과 최근 1년 전세 계약의 중간값' : ''} 기준이에요(2026년 12월). ${c.sub ? '지하철 시간은 관리사무소가 공동주택관리정보시스템에 적은 값이에요. ' : ''}실제와 다를 수 있으니 계약 전에 확인하세요.</p></div>` : '';
 }
 
 // ── 3. 단지 상세 ──

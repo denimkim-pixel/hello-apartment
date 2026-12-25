@@ -111,3 +111,7 @@ if __name__=='__main__':
             run([(f'title-{b}-{g}-{n}-{j}',b,g,n,j) for b,g,n,j in need],lambda b,g,n,j:[{k:r.get(k,'') for k in KEEP} for r in paged(f'BldRgstHubService/getBrTitleInfo?sigunguCd={b[:5]}&bjdongCd={b[5:]}&platGbCd={g}&bun={n}&ji={j}')])
         elif w=='basic':
             L=json.load(open(f'{O}/kneed.json')); run([(f'basic-{k}',k) for k in L],lambda k:json.loads(get(f'AptBasisInfoServiceV6/getAphusBassInfoV6?kaptCode={k}'))['response']['body']['item'])
+        elif w=='detail':
+            L=sorted(set(json.load(open(f'{O}/match.json')).values())); F=('kaptName','subwayLine','subwayStation','kaptdWtimesub','kaptdWtimebus')
+            def f(k): r=json.loads(get(f'AptBasisInfoServiceV6/getAphusDtlInfoV6?kaptCode={k}'))['response']['body']['item']; return {x:r.get(x) for x in F}
+            run([(f'detail-{k}',k) for k in L],f)

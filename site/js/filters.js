@@ -7,6 +7,7 @@ const age = c => 2026 - c.year, g = (o, t) => o != null && t(o), ratio = (c, s) 
 const gapOf = (c, s) => (c.jeonse?.[s] ? c.price[s] - c.jeonse[s] : null);
 export const GROUPS = [
   { k: 'hh', t: '세대수', s: '큰 단지는 편의시설이 많고 거래가 잦은 편이에요', need: c => c.hh, o: [['300', '300세대 이상', c => g(c.hh, v => v >= 300)], ['500', '500세대 이상', c => g(c.hh, v => v >= 500)], ['1000', '1,000세대 이상', c => g(c.hh, v => v >= 1000)], ['2000', '2,000세대 이상', c => g(c.hh, v => v >= 2000)]] },
+  { k: 'sub', t: '지하철역까지 걸어서', s: '자료가 있는 단지만 골라져요', need: c => c.sub, o: [['5', '5분 이내', c => g(c.sub, v => v.min <= 5)], ['10', '10분 이내', c => g(c.sub, v => v.min <= 10)], ['15', '15분 이내', c => g(c.sub, v => v.min <= 15)], ['20', '20분 이내', c => g(c.sub, v => v.min <= 20)]] },
   { k: 'age', t: '입주한 지', o: [['5', '5년 이내', c => age(c) <= 5], ['10', '10년 이내', c => age(c) <= 10], ['15', '15년 이내', c => age(c) <= 15], ['20', '20년 이내', c => age(c) <= 20], ['o20', '20년 넘음', c => age(c) > 20], ['o30', '30년 넘음', c => age(c) > 30]] },
   { k: 'park', t: '주차', s: '한 세대가 쓸 수 있는 자리', need: c => c.park, o: [['1', '1대 이상', c => g(c.park, v => v >= 1)], ['1.2', '1.2대 이상', c => g(c.park, v => v >= 1.2)], ['1.5', '1.5대 이상', c => g(c.park, v => v >= 1.5)]] },
   { k: 'far', t: '용적률', s: '낮을수록 건물 사이가 넓고 재건축에 유리한 편이에요', need: c => c.far, o: [['150', '150% 이하', c => g(c.far, v => v <= 150)], ['200', '200% 이하', c => g(c.far, v => v <= 200)], ['250', '250% 이하', c => g(c.far, v => v <= 250)], ['300', '300% 이하', c => g(c.far, v => v <= 300)]] },
@@ -35,7 +36,7 @@ export function active(f) {
   const o = [];
   if (f.inb) o.push(['inb', '예산 안']);
   if (f.min != null || f.max != null) o.push(['price', f.min == null ? `${won(f.max)} 이하` : f.max == null ? `${won(f.min)} 이상` : `${won(f.min)}~${won(f.max)}`]);
-  for (const x of GROUPS) { const q = f[x.k] && opt(x.k, f[x.k]); if (q) o.push([x.k, { hh: '', age: '입주 ', park: '주차 ', far: '용적률 ', bcr: '건폐율 ', jr: '전세가율 ', gap: '집값−전세 ', vol: '거래 ', g5: '5년 전보다 ', pk: '고점보다 ', firm: '하락 때 ' }[x.k] + q[1]]); }
+  for (const x of GROUPS) { const q = f[x.k] && opt(x.k, f[x.k]); if (q) o.push([x.k, { hh: '', sub: '역까지 ', age: '입주 ', park: '주차 ', far: '용적률 ', bcr: '건폐율 ', jr: '전세가율 ', gap: '집값−전세 ', vol: '거래 ', g5: '5년 전보다 ', pk: '고점보다 ', firm: '하락 때 ' }[x.k] + q[1]]); }
   if (f.solid) o.push(['solid', '거래 적은 집 빼기']);
   return o;
 }
