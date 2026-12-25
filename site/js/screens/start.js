@@ -1,7 +1,7 @@
 // 👋 공개판 — 처음 시작(빈 칸) · 홈 · 담은 집 · 내 정보
 import { RULES_AS_OF } from '../rules-2026.js';
 import { REGIONS, COMPLEXES } from '../data/homes.js';
-import { mascot, say, growth } from '../mascot.js';
+import { mascot, say, growth, perch, homeLevel, homePose, HOME_NAMES } from '../mascot.js';
 import { NEWS } from '../data/extra.js';
 import { won, wonw, esc } from '../format.js';
 
@@ -65,11 +65,13 @@ export function renderHome(root, { p, r, budget, size, region, saved, checks, re
   const nCx = COMPLEXES.filter(c => c.gu.startsWith(region + ':') && c.price[size] != null && c.price[size] <= budget).length;
   const word = region === 'seoul' ? '구' : region === 'gyeonggi' ? '시' : '동네';
   const steps = [['money', '내 예산 알기', true, null], ['goal', '목표 집값 정하기', !!plan.goal, '목표 집 계획에서 정해요'], ['pick', '마음에 드는 집 3곳 담기', saved.length >= 3, `지금 ${saved.length}곳`], ['visit', '직접 가 보고 보고서 쓰기', reports.length > 0, reports.length ? `${reports.length}곳 기록했어요` : '낮과 저녁에 한 번씩'], ['bank', '은행 두 곳에서 한도 확인', !!checks.bank, '이 앱의 숫자는 참고용이에요'], ['pay', '한 달 상환액이 감당할 만한지 확인', !!(goal && plan.maxPay && goal.monthly <= plan.maxPay), !goal || !plan.maxPay ? '목표 집 계획에서 한도를 정해요' : goal.monthly <= plan.maxPay ? '정한 한도 안이에요' : '정한 한도를 넘어요'], ['calm', '일주일 뒤에도 사고 싶은지 생각하기', !!checks.calm, '급한 마음이면 한 번 쉬어 가요'], ['check', '계약 전 등기부등본 확인', !!checks.check, '집주인과 빚을 확인해요']];
+  const lv = homeLevel(steps.filter(x => x[2]).length, steps.length), greet = ['오늘은 어디를 볼까요?', '천천히 같이 찾아볼게요', '새 소식도 챙겨 둘게요', '마음에 드는 집, 있었나요?'][new Date().getDate() % 4];
   root.innerHTML = `<section class="screen home">
+    ${perch(`<h1>${greet}</h1><p>내집이는 지금 ${HOME_NAMES[lv]}에 살아요</p>`, homePose(lv), 118)}
     <article class="h-hero"><div class="h-hero-top"><p>${mv ? '지금 집을 팔고 살 수 있는 집값' : '살 수 있는 집값'}</p><button class="h-chip" data-edit>숫자 고치기</button></div>
       <div class="h-amount" style="margin:8px 0 14px">${budget > 0 ? wonw(budget) : '아직 어려워요'}</div>${mv && budget > 0 ? `<p class="mv-line ${mv.diff >= 0 ? 'up' : ''}">${mv.diff === 0 ? '지금 집과 같은 값이에요' : `지금 집보다 <b>${wonw(Math.abs(mv.diff))}</b> ${mv.diff > 0 ? '높은 집까지 갈 수 있어요' : '낮은 집이에요'}`}</p>` : ''}
       ${budget > 0 ? `<div class="rd-sum">${mv ? `<div><span>집 팔고 남는 돈</span><b>${wonw(mv.net)}</b></div><div><span>더 보탤 돈${mv.partner ? ' (함께)' : ''}</span><b>+${wonw(r.cash - mv.net)}</b></div>` : `<div><span>내 돈</span><b>${wonw(r.cash)}</b></div>`}<div><span>대출</span><b>+${wonw(r.loan)}</b></div><div><span>세금·중개비·이사비</span><b>−${wonw(r.costs)}</b></div></div>
-      <p style="margin-top:12px;font-size:15px;line-height:1.6">${r.loan > 0 ? `한 달에 약 <b style="color:#fff">${Math.round(r.monthly / 1e4).toLocaleString()}만원</b>씩 30년 갚아요(금리 5%). 대출을 더 못 받는 이유는 ${LOCK[r.lock] || '한도'} 때문이에요.` : '소득이 없으면 대출이 거의 나오지 않아요.'}</p><button class="h-btn" data-feed>이 예산으로 집 넘겨보기 <svg><use href="#i-chevron"/></svg></button>` : '<p>내 돈이 세금과 중개비보다 적어요. 숫자를 다시 확인해 보세요.</p>'}</article>
+      <p style="margin-top:12px;font-size:15px;line-height:1.6">${r.loan > 0 ? `한 달에 약 <b style="color:#fff">${Math.round(r.monthly / 1e4).toLocaleString()}만원</b>씩 30년 갚아요(금리 5%). 대출을 더 못 받는 이유는 ${LOCK[r.lock] || '한도'} 때문이에요.` : '소득이 없으면 대출이 거의 나오지 않아요.'}</p><button class="h-btn" data-feed>이 예산으로 피드 보기 <svg><use href="#i-chevron"/></svg></button>` : '<p>내 돈이 세금과 중개비보다 적어요. 숫자를 다시 확인해 보세요.</p>'}</article>
 
     ${mv ? moveCard(mv, r) : ''}
     <div class="card nav-list">
@@ -127,7 +129,7 @@ export function renderSaved(root, { saved, parts, hasBudget }, nav) {
 
 export function renderInfo(root, { p, canSave }, nav) {
   const fs = p.mode ? F[p.mode] : [];
-  root.innerHTML = `<section class="screen"><div class="page-head"><h1>내 정보</h1><p>넣은 숫자는 이 휴대폰에만 저장돼요.</p></div>
+  root.innerHTML = `<section class="screen">${perch('<h1>내 정보</h1><p>넣은 숫자는 이 휴대폰에만 저장돼요.</p>', 'note')}
     <div class="card"><h3>내 숫자</h3>${p.mode && p.income != null ? fs.map(([k, l]) => `<div class="h-list-row h-row"><span>${l}</span><b>${wonw(p[k] || 0)}</b></div>`).join('') + (p.mode === 'buy' ? `<div class="h-list-row h-row"><span>집 가진 적</span><b>${p.first ? '없음 (생애최초)' : '있음'}</b></div>` : '') : '<p class="note">아직 넣은 숫자가 없어요.</p>'}
       <button class="h-btn" data-start style="margin-top:14px">${p.income != null ? '숫자 고치기' : '숫자 넣기'}</button></div>
     <div class="card"><h3>계산기</h3><div class="h-grid2">${[['plan', '살 수 있는 집값', '조건을 바꿔 보기'], ['loan', '대출 계산기', '한 달에 얼마 갚나'], ['compare', '전세 vs 매매', '어느 쪽이 나을까'], ['move', '갈아타기', '팔고 사면 얼마 남나']].map(([k, a, b]) => `<button class="h-tile" data-tool="${k}"><strong>${a}</strong><small>${b}</small></button>`).join('')}</div></div>
@@ -135,7 +137,7 @@ export function renderInfo(root, { p, canSave }, nav) {
       <div class="h-split"><button class="h-btn sub" data-exp>백업 만들기</button><button class="h-btn sub" data-imp>백업 불러오기</button></div><input type="file" accept=".json,application/json" data-file hidden></div>
     <button class="road-entry thin" data-tuto><strong>사용법 다시 보기</strong><small>내집이가 1분 안에 알려 드릴게요</small><svg><use href="#i-chevron"/></svg></button>
     <div class="card"><h3>모두 지우기</h3><p class="note">${canSave ? '숫자, 담은 집, 보고서와 사진을 지우고 처음부터 시작해요.' : '이 브라우저에서는 저장이 안 돼요. 닫으면 숫자가 사라져요.'}</p><button class="h-btn danger" data-reset>모든 기록 지우기</button></div>
-    <p class="source">헬로! 내집마련 1.3 · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
+    <p class="source">헬로! 내집마련 1.4 · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
   root.querySelector('[data-start]').onclick = () => nav.start();
   const file = root.querySelector('[data-file]'); root.querySelector('[data-exp]').onclick = () => nav.exportData(); root.querySelector('[data-imp]').onclick = () => file.click();
   file.onchange = async () => { const f = file.files[0]; if (f) nav.importData(await f.text()); file.value = ''; };

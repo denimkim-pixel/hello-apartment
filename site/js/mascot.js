@@ -6,13 +6,16 @@ const src = n => new URL(`../img/${n}.svg`, import.meta.url).href;
 export const mascot = (pose = 'hello', size = 140, alt = '') => `<img class="mascot" src="${src(pose)}" width="${size}" height="${size}" alt="${alt}" decoding="async" draggable="false">`;
 /** 얼굴만 (머리글 로고) */
 export const mascotFace = (size = 36) => mascot('face', size);
-// 쓰는 곳: 첫 만남(첫 화면·튜토리얼·시작), 빈 화면, 자라는 집, 끝냈을 때. 숫자를 읽는 화면에는 넣지 않아요.
+/** 제목 옆에서 바로 아래 카드 위에 서 있는 내집이 */
+export const perch = (html, pose, size = 108) => `<div class="page-head perch"><div>${html}</div>${mascot(pose, size)}</div>`;
+// 쓰는 곳: 홈·시장(쉽게)·목표 집 계획·내 정보의 제목 옆, 피드의 소식과 시세 맞히기 / 그리고 첫 만남(첫 화면·튜토리얼·시작), 빈 화면, 자라는 집, 끝냈을 때. 숫자를 읽는 화면에는 넣지 않아요.
 /** 캐릭터 + 한마디 (빈 화면·끝냈을 때) */
 export const say = (pose, text, size = 150) => `<div class="mc-say">${mascot(pose, size)}<p>${text}</p></div>`;
 
 const HOMES = [['home1', '종이상자'], ['home2', '텐트'], ['home3', '작은 집'], ['home4', '아파트']];
 /** 끝낸 개수 → 집 단계(0~3). 모두 끝내야 아파트 */
 export const homeLevel = (done, total) => (done >= total ? 3 : Math.min(2, Math.floor(done / total * 3)));
+export const homePose = lv => HOMES[lv][0], HOME_NAMES = HOMES.map(h => h[1]);
 /** 준비가 될수록 자라는 집 */
 export function growth(done, total) {
   const lv = homeLevel(done, total);

@@ -1,6 +1,7 @@
 // 🎯 목표 집 계획 — 모자란 돈, 채우는 방법, 함께 살 때, 목표 가격대 동네, 일정
 import { REGIONS } from '../data/homes.js';
 import { monthsToFill, span } from '../calc/goal.js';
+import { perch } from '../mascot.js';
 import { won, wonw, esc } from '../format.js';
 
 export const PLAN_DEFAULT = { goal: null, goalName: '', pCash: null, pIncome: null, together: false, perMonth: null, maxPay: null, dates: [] };
@@ -10,7 +11,7 @@ const field = (id, label, unit, val, hint = '', ph = '') => `<div class="st-f"><
 
 /** calc(price, over) → { gap, cash, loan, monthly, max } · over: 바꿔 볼 값 { cash, income, together } */
 export function renderPlan(root, { plan: g, size, saved, calc, done }, nav) {
-  const head = '<button class="h-back" data-home><svg><use href="#i-back"/></svg>홈</button><div class="page-head"><h1>목표 집 계획</h1></div>';
+  const head = '<button class="h-back" data-home><svg><use href="#i-back"/></svg>홈</button>' + perch('<h1>목표 집 계획</h1>', done && g.goal && calc(g.goal).gap >= 0 ? 'key' : 'money');
   if (!done) { root.innerHTML = `<section class="screen plan">${head}<p class="lead-line">먼저 내 돈을 알려 주세요. 그래야 목표까지 얼마가 모자란지 계산해요.</p><button class="h-btn" data-start>숫자 넣기</button></section>`;
     root.querySelector('[data-home]').onclick = () => nav.home(); root.querySelector('[data-start]').onclick = () => nav.start(); return; }
   const now = g.goal ? calc(g.goal) : null, ym = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 7);

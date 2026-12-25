@@ -1,4 +1,4 @@
-// 넘겨보기 — 한 화면에 한 집씩, 위로 넘기며 보는 화면. 숫자는 모두 실거래 자료에서 계산해요.
+// 피드 — 한 화면에 하나씩, 위로 넘기며 보는 화면. 집 숫자는 모두 실거래 자료에서 계산하고, 뉴스는 data/news.json(직접 쓴 요약 + 원문 링크)에서 읽어요.
 import { COMPLEXES, REGIONS, tileByKey, filled, AS_OF } from '../data/homes.js';
 import { metrics } from './explore.js';
 import { loadMap, loadDong } from '../realmap.js';
@@ -6,7 +6,11 @@ import { mascot } from '../mascot.js';
 import { won, wonw, esc } from '../format.js';
 
 const N = 24, THEMES = ['forest', 'cream', 'sage', 'clay', 'ink'];
-export const MODES = [['in', '예산 안'], ['near', '조금 위'], ['new', '새 아파트'], ['hot', '거래 많은'], ['all', '모두']];
+export const MODES = [['in', '예산 안'], ['news', '뉴스'], ['near', '조금 위'], ['new', '새 아파트'], ['hot', '거래 많은'], ['all', '모두']];
+const POSE = { 집값: 'look', 전세: 'worry', 전월세: 'worry', 세금: 'note', 대출: 'money', 청약: 'key', 공급: 'happy' }; // 소식 종류에 맞는 내집이
+const KEEP = 45; // 이보다 오래된 소식은 피드에서 빼요(일)
+const NEWS = await fetch(new URL('../data/news.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).then(d => (d ? d.items.filter(x => /^https?:/.test(x.url) && Date.now() - Date.parse(x.d) < KEEP * 864e5).sort((a, b) => b.d.localeCompare(a.d)) : [])).catch(() => []);
+const day = d => { const n = Math.floor((Date.now() + 9 * 36e5) / 864e5) - Date.parse(d) / 864e5; return n <= 0 ? '오늘' : n === 1 ? '어제' : n < 7 ? `${n}일 전` : `${+d.slice(5, 7)}월 ${+d.slice(8)}일`; };
 const P = v => `${Math.abs(Math.round(v * 100))}%`;
 let F = null; // 지금 넘기고 있는 묶음 { key, cards, at, score, tries }
 
@@ -32,10 +36,14 @@ function pool({ mode, size, region, budget }) {
 }
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function build(o, seen) {
+  const news = [...NEWS.filter(x => !seen.includes('n:' + x.id)), ...NEWS.filter(x => seen.includes('n:' + x.id))].map(x => ({ t: 'news', x }));
+  if (o.mode === 'news') { const v = NEWS.map(x => ({ t: 'news', x })); return [...v, { t: 'end', n: 0, k: v.length }]; }
   const all = pool(o), fresh = all.filter(c => !seen.includes(c.id)), src = shuffle((fresh.length >= 8 ? fresh : all).slice()), out = []; let last = '', n = 0;
   while (src.length && n < N) { let i = src.findIndex(c => c.gu !== last); if (i < 0) i = 0; const c = src.splice(i, 1)[0]; last = c.gu; n++;
     out.push({ t: n % 6 === 4 ? 'quiz' : 'cx', c }); }
-  out.push({ t: 'end', n }); return out;
+  if (!n) return [{ t: 'end', n: 0, k: 0 }];
+  let k = 0; for (let i = 2; news.length && i < out.length; i += 5) { out.splice(i, 0, news.shift()); k++; }
+  out.push({ t: 'end', n, k }); return out;
 }
 function choices(p) { const f = shuffle([[.72, 1.3], [.75, .87], [1.16, 1.34]])[0], r = v => (Math.round(v / 1e7) + Math.floor(Math.random() * 10) - 5 + (Math.random() < .5 ? .5 : 0)) * 1e7; return shuffle([p, r(p * f[0]), r(p * f[1])]); }
 
@@ -57,17 +65,18 @@ export function renderFeed(root, o, nav) {
   const rail = c => `<div class="fd-rail"><button data-save="${c.id}" aria-label="담기">${ic('heart')}<span>담기</span></button><button data-go="${c.id}" aria-label="자세히">${ic('chart')}<span>자세히</span></button><button data-gu="${esc(c.gu)}" aria-label="동네 지도">${ic('map')}<span>동네</span></button></div>`;
   const place = c => `${REGIONS[c.gu.split(':')[0]].label} ${c.guName}${c.dong ? ' ' + c.dong : ''}`;
   const html = (x, i) => {
-    if (x.t === 'end') return x.n ? `<div class="fd-end">${mascot('happy', 170)}<h2>${x.n}곳을 봤어요</h2><p>${F.tries ? `시세 맞히기 ${F.tries}문제 중 ${F.score}개 맞혔어요. ` : ''}담은 집은 ${o.savedN()}곳이에요.</p><button class="h-btn" data-more>새로운 집 더 보기</button><button class="h-btn sub" data-saved>담은 집 비교하기</button></div>`
+    if (x.t === 'end') return x.k && !x.n ? `<div class="fd-end">${mascot('note', 170)}<h2>소식을 다 봤어요</h2><p>${NEWS[0] ? `가장 새 소식은 ${day(NEWS[0].d)} 거예요.` : ''}</p><button class="h-btn" data-homes>집 보러 가기</button></div>` : x.n ? `<div class="fd-end">${mascot('happy', 170)}<h2>${x.n}곳${x.k ? `과 소식 ${x.k}개를` : '을'} 봤어요</h2><p>${F.tries ? `시세 맞히기 ${F.tries}문제 중 ${F.score}개 맞혔어요. ` : ''}담은 집은 ${o.savedN()}곳이에요.</p><button class="h-btn" data-more>새로운 집 더 보기</button><button class="h-btn sub" data-saved>담은 집 비교하기</button></div>`
       : `<div class="fd-end">${mascot('empty', 170)}<h2>보여 줄 집이 없어요</h2><p>위에서 다른 조건이나 지역을 골라 주세요.</p></div>`;
+    if (x.t === 'news') { const w = x.x; return `<div class="fd-news"><p class="fd-tag"><b>${esc(w.tag)}</b>${day(w.d)}</p><div class="fd-face">${mascot(POSE[w.tag] || 'hello', 220)}</div><p class="fd-big">${esc(w.big)}</p><h2>${esc(w.title)}</h2><p class="fd-txt">${esc(w.text)}</p><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.src)}에서 원문 보기 ${ic('chevron')}</a></div>`; }
     const c = x.c, p = c.price[S], quiz = x.t === 'quiz' && !x.ans;
-    return `<div class="fd-art">${x.art || ''}</div><div class="fd-body"><p class="fd-hook">${quiz ? '이 집, 요즘 얼마에 거래될까요?' : esc(x.t === 'quiz' ? (x.ans === p ? '정답이에요!' : `아쉬워요. ${won(p)}이에요`) : hook(c, S))}</p>
+    return `<div class="fd-art">${x.art || ''}</div><div class="fd-body">${x.t === 'quiz' && x.ans ? mascot(x.ans === p ? 'happy' : 'worry', 96) : ''}<p class="fd-hook">${quiz ? '이 집, 요즘 얼마에 거래될까요?' : esc(x.t === 'quiz' ? (x.ans === p ? '정답이에요!' : `아쉬워요. ${won(p)}이에요`) : hook(c, S))}</p>
       ${quiz ? '' : chart(c, S)}
       <div class="fd-info"><small>${esc(place(c))}</small><h2>${esc(c.name)}</h2><p>${S}㎡ · ${c.year}년 · 3년 거래 ${c.t3}건</p>
-      ${quiz ? `<div class="fd-q">${(x.opt ??= choices(p)).map(v => `<button data-ans="${v}">${won(v)}</button>`).join('')}</div>` : `<div class="fd-p"><b data-price="${p}">${won(p)}</b>${verdict(c)}</div>`}</div></div>${quiz ? '' : rail(c)}`;
+      ${quiz ? `<div class="fd-ask">${mascot('look', 118)}</div><div class="fd-q">${(x.opt ??= choices(p)).map(v => `<button data-ans="${v}">${won(v)}</button>`).join('')}</div>` : `<div class="fd-p"><b data-price="${p}">${won(p)}</b>${verdict(c)}</div>`}</div></div>${quiz ? '' : rail(c)}`;
   };
-  root.innerHTML = `<section class="feed" data-key="${key}" tabindex="0" aria-label="집 넘겨보기">
+  root.innerHTML = `<section class="feed" data-key="${key}" tabindex="0" aria-label="피드">
     <div class="fd-top"><div class="fd-modes">${MODES.map(([k, l]) => `<button class="${k === o.mode ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
-      <button class="fd-reg" data-reg aria-label="지역 바꾸기">${REGIONS[o.region].label} · ${S === 59 ? '25평' : '34평'}</button></div>
+      <button class="fd-reg" ${o.mode === 'news' ? 'hidden' : ''} data-reg aria-label="지역 바꾸기">${REGIONS[o.region].label} · ${S === 59 ? '25평' : '34평'}</button></div>
     <div class="fd-scroll">${F.cards.map((x, i) => `<article class="fd ${x.t === 'end' ? 'cream' : THEMES[i % THEMES.length]}" data-i="${i}"></article>`).join('')}</div>
     <div class="fd-bar"><i></i></div></section>`;
   const box = root.querySelector('.feed'), sc = box.querySelector('.fd-scroll'), arts = [...sc.children]; box._f = F;
@@ -75,7 +84,7 @@ export function renderFeed(root, o, nav) {
     if (x.c && !x.art) mapArt(x.c).then(a => { x.art = a; const q = el.querySelector('.fd-art'); if (q) q.innerHTML = a; }); };
   const redraw = i => { delete arts[i].dataset.on; fill(i); };
   const show = i => { F.at = i; [i - 1, i, i + 1, i + 2].forEach(fill); arts.forEach((a, k) => { a.classList.toggle('live', k === i); if (Math.abs(k - i) > 4 && a.dataset.on) { delete a.dataset.on; a.innerHTML = ''; } });
-    const x = F.cards[i], b = arts[i].querySelector('[data-price]'); if (b) count(b, +b.dataset.price); if (x.t === 'end') redraw(i); else o.onSeen(x.c.id);
+    const x = F.cards[i], b = arts[i].querySelector('[data-price]'); if (b) count(b, +b.dataset.price); if (x.t === 'end') redraw(i); else o.onSeen(x.t === 'news' ? 'n:' + x.x.id : x.c.id);
     box.querySelector('.fd-bar i').style.width = `${(i + 1) / arts.length * 100}%`; };
   function step(d) { arts[Math.min(arts.length - 1, Math.max(0, F.at + d))].scrollIntoView({ behavior: 'smooth' }); }
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && box.isConnected) { const i = +e.target.dataset.i; if (!arts[i].classList.contains('live')) show(i); } }), { root: sc, threshold: .6 });
@@ -83,7 +92,7 @@ export function renderFeed(root, o, nav) {
   const save = (id, pop) => { const had = o.isSaved(id); if (pop && had) return; nav.toggleCart(id); try { navigator.vibrate?.(12); } catch { /* 없음 */ } };
   let tap = 0, tx = 0, ty = 0;
   sc.onclick = e => { const b = e.target.closest('button');
-    if (b) { const d = b.dataset; if (d.save) save(d.save); else if (d.go) nav.openFromFeed(d.go); else if (d.gu) nav.openGu(d.gu); else if ('num' in d) nav.start(); else if ('more' in d) { F = null; box._f = null; renderFeed(root, { ...o, seen: o.seenNow() }, nav); } else if ('saved' in d) nav.openCart();
+    if (b) { const d = b.dataset; if (d.save) save(d.save); else if (d.go) nav.openFromFeed(d.go); else if (d.gu) nav.openGu(d.gu); else if ('num' in d) nav.start(); else if ('more' in d) { F = null; box._f = null; renderFeed(root, { ...o, seen: o.seenNow() }, nav); } else if ('saved' in d) nav.openCart(); else if ('homes' in d) nav.setFeed({ mode: 'in' });
       else if (d.ans) { const i = +b.closest('.fd').dataset.i, x = F.cards[i]; x.ans = +d.ans; F.tries++; if (x.ans === x.c.price[S]) F.score++; redraw(i); arts[i].classList.remove('live'); void arts[i].offsetWidth; arts[i].classList.add('live'); }
       return; }
     const now = Date.now(), a = e.target.closest('.fd'), x = a && F.cards[+a.dataset.i];

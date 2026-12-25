@@ -21,7 +21,7 @@ setPhotoStore('hello-naejip-public-photos');
 const TUTO = [
   { pose: 'hello', title: '안녕하세요, 내집이예요!', text: '저도 더 좋은 집으로 이사하고 싶은 소라게예요. 하나씩 같이 해 볼게요!' },
   { pose: 'happy', tab: 'home', title: '먼저 내 예산부터', text: '모은 돈과 소득을 넣으면 살 수 있는 집값을 알려 드려요. 목표 집을 정하면 얼마가 모자란지도 계산할게요.' },
-  { pose: 'look', tab: 'feed', title: '한 집씩 넘겨 보기', text: '위로 넘기면 다음 집이 나와요. 마음에 들면 두 번 톡톡 눌러 담으세요. 동네로 찾고 싶으면 집 찾기의 지도를 열면 돼요.' },
+  { pose: 'look', tab: 'feed', title: '피드에서 한 장씩', text: '위로 넘기면 다음 집과 부동산 소식이 나와요. 마음에 들면 두 번 톡톡 눌러 담으세요. 동네로 찾고 싶으면 집 찾기의 지도를 열면 돼요.' },
   { pose: 'note', tab: 'home', title: '가 보고 남기기', text: '집을 보러 가면 임장 보고서에 사진과 느낀 점을 남겨 보세요. 시세는 제가 채워 둘게요. 하나씩 끝낼 때마다 제 집도 자라요.' },
   { pose: 'hello', tab: 'market', title: '시장도 쉬운 말로', text: '어려운 지표는 쉬운 말로 풀었어요. 자, 이제 시작해 볼까요?', go: '시작하기' },
 ];
@@ -138,7 +138,7 @@ function render(top = true) {
     case 'tools': S.tools = S.tools || defaults(); renderTools(root, { panel: S.panel, t: S.tools }, nav); break;
     default: renderInfo(root, { p: S.done ? S.p : EMPTY, canSave }, nav);
   }
-  if (S.screen === 'complex' && S.from === 'feed') { const l = root.querySelector('[data-act="gu"]'); if (l) { l.textContent = '← 넘겨보기'; l.onclick = () => nav.tab('feed'); } }
+  if (S.screen === 'complex' && S.from === 'feed') { const l = root.querySelector('[data-act="gu"]'); if (l) { l.textContent = '← 피드'; l.onclick = () => nav.tab('feed'); } }
   if (!S.done && S.screen === 'map') { const eq = root.querySelector('.budget .eq'), er = root.querySelector('.budget .eq-res'); if (eq) eq.remove(); if (er) er.remove(); const sp = root.querySelector('.budget .b-top span'); if (sp) sp.textContent = '이 가격까지 보기'; }
   if (!S.done && S.screen === 'gu') { const e = root.querySelector('.budget .b-top em'); if (e) e.remove(); }
   const cur = { start: 'home', gu: 'map', complex: S.from === 'feed' ? 'feed' : 'map', saved: 'map', tools: 'my', report: 'home', plan: 'home' }[S.screen] || S.screen;
