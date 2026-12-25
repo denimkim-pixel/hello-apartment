@@ -2,6 +2,7 @@
 import { esc } from '../format.js';
 import { renderCompare } from './compare.js';
 import { extraCards } from './extra.js';
+import { say } from '../mascot.js';
 import { NEWS } from '../data/extra.js';
 
 const REG = { seoul: '서울', gyeonggi: '경기', incheon: '인천' };
@@ -134,6 +135,7 @@ export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp, pub =
       ${pub ? '' : tabBar('all')}
       <div class="seg rtabs">${Object.entries(REG).map(([k, l]) => `<button class="${k === reg ? 'on' : ''}" data-reg="${k}">${l}</button>`).join('')}</div>
 
+      ${say('market', reg === 'seoul' ? `${+now.m.slice(5)}월까지의 흐름이에요. 최근 소식도 같이 보세요!` : `${+now.m.slice(5)}월까지의 흐름이에요.`)}
       <div class="card phase ${ph[3]}">
         <p class="ph-k">${REG[reg]} 아파트 · ${now.m.replace('-', '년 ')}월 기준</p>
         <p class="ph-n">${ph[0]} ${ph[1]}</p>

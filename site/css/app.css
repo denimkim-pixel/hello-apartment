@@ -843,3 +843,8 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .h-split { align-items: stretch; } .h-split .h-btn.danger { margin-top: 0 !important; }
 body:has(#tuto) .h-nav { pointer-events: none; }
 .tu-c { outline: none; }
+.mc-say { display: flex; align-items: center; gap: 12px; margin: 6px 0 14px; } .mc-say .mascot { flex: none; } .mc-say p { position: relative; flex: 1; margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 13px 15px; font-size: 16px; line-height: 1.5; font-weight: 650; color: var(--text); word-break: keep-all; box-shadow: var(--shadow); }
+.mc-say p::before { content: ''; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; background: #fff; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+.card .mc-say { margin: 14px 0 4px; } .card .mc-say p { background: #f3f6f0; box-shadow: none; } .card .mc-say p::before { background: #f3f6f0; } .mc-say p b { color: var(--green); } .mc-say.st-lead { font-weight: 650; }
+.brand-mark.mc-logo { background: var(--light); overflow: hidden; width: 42px; height: 42px; } .brand-mark.mc-logo svg { width: 38px; height: 38px; }
+.mc-head { position: relative; padding-right: 108px; min-height: 104px; } .mc-head .mascot { position: absolute; right: -4px; top: -6px; }

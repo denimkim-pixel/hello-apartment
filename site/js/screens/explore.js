@@ -1,6 +1,7 @@
 // 탐색: 서울 타일 지도 → 구별 단지 → 단지 상세. 모든 색은 "내 예산" 기준.
 import { REGIONS, tileByKey, guComplexes, COMPLEXES, YEARS, IS_SAMPLE, AS_OF, filled } from '../data/homes.js';
 import { won, pct, esc } from '../format.js';
+import { say } from '../mascot.js';
 import { EOK } from '../rules-2026.js';
 
 const fit = (price, budget) => (price == null ? 'none' : price <= budget ? 'in' : price <= budget * 1.1 ? 'near' : 'out');
@@ -64,7 +65,7 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
       <div class="page-head h-row"><div><h1>내집맵</h1><p>내 돈으로 갈 수 있는 ${R.label}</p></div><button class="circle-button cartb" data-cart aria-label="장바구니"><svg><use href="#i-cart"/></svg>${nav.cartN ? `<i>${nav.cartN}</i>` : ''}</button></div>
       <div class="seg rtabs">${Object.entries(REGIONS).map(([k, r]) => `<button class="${k === region ? 'on' : ''}" data-region="${k}">${r.label}</button>`).join('')}</div>
       ${budgetBar(budget, size, nav)}
-      <div class="headline">${head}</div>
+      ${say(counts.in > 0 ? 'look' : 'worry', head)}
       <div class="tilemap" style="grid-template-columns:repeat(${R.cols},minmax(0,1fr));grid-template-rows:repeat(${R.rows},1fr)">${tiles}${region === 'gyeonggi' ? '<button class="tile hole" style="grid-column:3 / span 2;grid-row:2" data-region="seoul">서울 →</button>' : ''}</div>
       <button class="ghost allbtn" data-all>📋 ${R.label} 단지 전체 목록 · 정렬·필터로 찾기</button>
       <div class="legend"><span class="in">예산 안</span><span class="near">10% 이내 초과</span><span class="out">멀어요</span></div>
@@ -154,7 +155,7 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
       <div class="cx-price"><b>${won(p)}</b><em>${f === 'in' ? `${won(-diff)} 남음` : `${won(diff)} 넘음`}</em></div>
       <button class="add ${has ? 'on' : ''}" data-add="${c.id}" aria-label="장바구니">${has ? '✓' : '🛒'}</button>
     </div>`;
-  }).join('') || '<p class="note center">조건에 맞는 단지가 없어요. 필터를 줄여 보세요.</p>';
+  }).join('') || say('empty', '조건에 맞는 단지가 없어요. 필터를 줄여 볼까요?');
   const more = list.length > shown ? `<button class="ghost more" data-more>${Math.min(60, list.length - shown)}곳 더 보기 · 남은 ${(list.length - shown).toLocaleString()}곳</button>` : '';
 
   root.innerHTML = `
@@ -225,6 +226,7 @@ export function renderComplex(root, { budget, size, complex: c, gap, inCart }, n
       <div class="hero ${gap >= 0 ? 'good' : 'bad'} compact">
         <p class="hero-k">이 집 사면</p><p class="hero-n sm">${verdict}</p>
         <p class="hero-s">시세 ${won(now)} (최근 실거래 중간값) · 내 돈·대출 조건 그대로 계산</p></div>
+      ${say(gap >= 0 ? 'happy' : 'worry', gap >= 0 ? '예산 안이에요! 직접 가 보고 보고서를 남겨 볼까요?' : '지금 조건으로는 모자라요. 비슷한 동네의 다른 단지도 살펴봐요.').replace('mc-say', 'mc-say mc-cx')}
       <div class="card"><h3>10년 가격 흐름</h3>${bigChart(hist, budget)}</div>
       <div class="card"><h3>💪 가격 체력</h3>
         <div class="stats">

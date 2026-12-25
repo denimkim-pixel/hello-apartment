@@ -1,5 +1,6 @@
 // 🌤 쉬운 시장 보기 — 한 줄 결론 + 지표 5개 (공개판)
 import { load, series, PHASE } from './cycle.js';
+import { say } from '../mascot.js';
 import { extraCards } from './extra.js';
 import { EXTRA, NEWS } from '../data/extra.js';
 
@@ -14,6 +15,7 @@ export async function summary(reg = 'seoul') {
 export async function renderEasy(root, { reg = 'seoul' }, nav, tabs) {
   const s = await summary(reg);
   root.innerHTML = `<section class="screen easy"><div class="page-head"><h1>지금 시장은?</h1><p>어려운 지표를 쉬운 말로 풀었어요</p></div>${tabs}
+    ${say('market', '숫자는 제가 볼게요. 결론부터 읽으세요!')}
     <div class="seg rtabs">${Object.entries(REG).map(([k, l]) => `<button class="${k === reg ? 'on' : ''}" data-reg="${k}">${l}</button>`).join('')}</div>
     ${s ? `<div class="card ez"><p>${REG[reg]} 아파트</p><h2>${s.icon} ${s.title}</h2><p>${s.text}</p>${reg === 'seoul' ? `<p class="ez-news">📌 ${NEWS.text} <small>(${NEWS.src})</small></p>` : ''}<p class="note">지나온 흐름이에요. 앞으로 오를지 내릴지를 알려 주지는 않아요.</p></div>` : '<p class="note center">시장 자료를 불러오지 못했어요.</p>'}
     <div class="card"><h3>다섯 가지만 보면 돼요</h3>${EXTRA.map(x => `<div class="h-list-row"><b>${x.icon} ${x.ask}</b><p class="ez-l">${x.easy}</p></div>`).join('')}</div>

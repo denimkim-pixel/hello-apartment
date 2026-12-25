@@ -1,5 +1,6 @@
 // 🌱 첫 화면 — 시세 자료를 불러오는 동안 홈이가 인사해요. 누르면 바로 넘어가요.
-import { mascot } from './mascot.js';
+import { mascot, mascotFace } from './mascot.js';
+const mk = document.querySelector('.brand-mark'); if (mk) { mk.innerHTML = mascotFace(40); mk.classList.add('mc-logo'); }
 const el = document.getElementById('splash'), t0 = Date.now();
 if (el) {
   el.querySelector('.sp-m').innerHTML = mascot('hello', 190);

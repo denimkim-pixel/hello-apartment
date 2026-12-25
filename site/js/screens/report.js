@@ -3,7 +3,7 @@ import { COMPLEXES, REGIONS, AS_OF, tileByKey } from '../data/homes.js';
 import { metrics } from './explore.js';
 import { won, wonw, pct, esc } from '../format.js';
 import { MAX_FILES, listFiles, putFile, delFile, delFilesOf, addFile } from '../photos.js';
-import { mascot } from '../mascot.js';
+import { mascot, say } from '../mascot.js';
 
 export const REP_DEFAULT = { mode: 'list', id: null, q: '' };
 const ITEMS = [['walk', '🚇 역까지 걷기', '실제로 걸어 본 느낌'], ['slope', '⛰ 언덕', '평평하면 좋음'], ['noise', '🔊 소음', '도로·철도·학교'], ['light', '☀️ 햇빛·동 간격', '앞 동에 가리는지'], ['park', '🚗 주차', '저녁에 자리가 있는지'], ['care', '🧹 관리 상태', '외벽·현관·분리수거장'], ['shop', '🛒 마트·병원', '걸어서 갈 수 있는지'], ['school', '🏫 학교·통학길', '큰길을 건너는지'], ['mood', '🌙 밤 분위기', '밤길이 괜찮은지']];
@@ -76,7 +76,7 @@ export function renderReport(root, { st, reports, saved = [], size, parts }, nav
   if (st.mode === 'pick') {
     const row = c => `<div class="h-list-row cand" data-pick="${esc(c.id)}" role="button" tabindex="0"><div class="details"><strong>${esc(c.name)}</strong><small>${esc(labelOf(c))} · ${c.year}년</small></div><div class="price">${won(c.price[size] ?? c.price[59] ?? c.price[84])}</div></div>`;
     const mine = [...new Set(saved)].map(id => COMPLEXES.find(c => c.id === id)).filter(Boolean).slice(0, 8);
-    root.innerHTML = `<section class="screen rep">${back('보고서')}<div class="page-head"><h1>어디를 보셨어요?</h1><p>단지를 고르면 시세가 자동으로 들어가요.</p></div>
+    root.innerHTML = `<section class="screen rep">${back('보고서')}<div class="page-head"><h1>어디를 보셨어요?</h1><p>단지를 고르면 시세가 자동으로 들어가요.</p></div>${say('look', '어느 집을 보고 왔는지 알려 주세요!')}
       <div class="card"><div class="h-field"><label for="rq">단지나 동네 이름</label><div class="h-ctl"><input id="rq" type="search" autocomplete="off" placeholder="예: 신도림 대림2" value="${esc(st.q)}"></div></div><div data-hits></div></div>
       ${mine.length ? `<div class="card" data-mine><h3>담아 둔 집</h3>${mine.map(row).join('')}</div>` : ''}</section>`;
     const q = root.querySelector('#rq'), hits = root.querySelector('[data-hits]');
@@ -121,6 +121,7 @@ export function renderReport(root, { st, reports, saved = [], size, parts }, nav
     root.innerHTML = `<section class="screen rep">${back('보고서')}
       <article class="h-hero"><p>임장 보고서 · ${cur.date.replaceAll('-', '.')}${cur.when ? ' ' + cur.when : ''}</p><h2>${esc(cur.name)}</h2><p>${esc(cur.place)}${cur.place ? ' · ' : ''}${cur.size}㎡${cur.year ? ` · ${cur.year}년` : ''}${cur.station ? `<br>${esc(cur.station)}${cur.min ? ` 걸어서 ${esc(cur.min)}분` : ''}` : ''}</p>
         <div class="rp-head">${headline(cur)}${cur.feel ? `<br>${FEEL.find(f => f[0] === cur.feel)[1]}` : ''}</div></article>
+      ${say(cur.feel === 'no' ? 'worry' : 'happy', cur.feel === 'no' ? '안 맞는 집을 걸러낸 것도 큰 수확이에요.' : '직접 걸어 본 기록이라 든든해요!')}
       <div class="card"><h3>숫자로 보면</h3>${facts(cur, parts).map(([a, b]) => `<div class="h-list-row h-row"><span>${a}</span><b style="text-align:right">${b}</b></div>`).join('') || '<p class="note">시세 자료가 없는 단지예요. 호가를 넣어 보세요.</p>'}</div>
       ${gr.length ? `<div class="card"><h3>직접 보니</h3>${gr.map(([v, l, x]) => `<div class="rp-g v${v}"><b>${l}</b><p>${x.map(i => i[1]).join(' · ')}</p></div>`).join('')}</div>` : ''}
       <div class="card" data-fcard hidden><h3>사진과 자료</h3><div class="rp-files" data-files></div></div>

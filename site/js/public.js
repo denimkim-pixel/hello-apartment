@@ -105,7 +105,7 @@ function render(top = true) {
     case 'map': renderMap(root, ex, nav); break;
     case 'gu': renderGu(root, ex, nav); break;
     case 'complex': { const c = COMPLEXES.find(x => x.id === S.cx); if (!c || c.price[S.size] == null) { S.screen = 'map'; return render(); } renderComplex(root, { ...ex, complex: c, gap: parts(c.price[S.size], S.size).gap }, nav);
-      if (!S.done) { const h = root.querySelector('.hero'); if (h) { h.className = 'hero compact'; h.innerHTML = '<p class="hero-k">내 숫자를 넣으면</p><p class="hero-n sm">살 수 있는지 알려 드려요</p><button class="h-btn sub" data-go>숫자 넣기</button>'; h.querySelector('[data-go]').onclick = () => nav.start(); } } break; }
+      if (!S.done) { root.querySelector('.mc-cx')?.remove(); const h = root.querySelector('.hero'); if (h) { h.className = 'hero compact'; h.innerHTML = '<p class="hero-k">내 숫자를 넣으면</p><p class="hero-n sm">살 수 있는지 알려 드려요</p><button class="h-btn sub" data-go>숫자 넣기</button>'; h.querySelector('[data-go]').onclick = () => nav.start(); } } break; }
     case 'saved': renderSaved(root, { saved: S.saved, parts, hasBudget: S.done }, nav); break;
     case 'report': renderReport(root, { st: S.rep, reports: S.reports, saved: S.saved.map(x => x.cid), size: S.size, parts: S.done ? parts : null }, nav); break;
     case 'market': renderMarket().then(up); break;
