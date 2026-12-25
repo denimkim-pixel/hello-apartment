@@ -1,4 +1,4 @@
-// 📝 임장 보고서 — 단지를 고르면 시세는 자동, 현장 평가는 눌러서, 다 쓰면 글로 공유 (개인판·공개판 공용)
+// 📝 임장 보고서 — 단지를 고르면 시세는 자동, 현장 평가는 눌러서, 다 쓰면 글로 공유
 import { COMPLEXES, REGIONS, AS_OF, tileByKey } from '../data/homes.js';
 import { metrics } from './explore.js';
 import { won, wonw, pct, esc } from '../format.js';
@@ -41,7 +41,7 @@ function headline(r) {
   return `좋음 ${g}개, 아쉬움 ${b}개${n < ITEMS.length ? ` (${ITEMS.length}개 중 ${n}개 평가)` : ''}`;
 }
 export function toText(r, parts) {
-  const pick = v => ITEMS.filter(([k]) => r.r[k] === v).map(([, l]) => l.replace(/^\S+\s/, '')).join(', ');
+  const pick = v => ITEMS.filter(([k]) => r.r[k] === v).map(([, l]) => l).join(', ');
   return [`[임장 보고서] ${r.name}`, `${r.place ? r.place + ' · ' : ''}${r.size}㎡${r.year ? ` · ${r.year}년` : ''}`, `${r.date.replaceAll('-', '.')}${r.when ? ' ' + r.when : ''}${r.station ? ` · ${r.station}${r.min ? ` 걸어서 ${r.min}분` : ''}` : ''}`, '',
     `■ 한 줄: ${headline(r)}${r.feel ? ` · ${FEEL.find(f => f[0] === r.feel)[1]}` : ''}`, '', '■ 숫자', ...facts(r, parts).map(([a, b]) => `- ${a}: ${b}`), '', '■ 현장',
     ...LV.map(([v, l]) => [l, pick(v)]).filter(x => x[1]).map(([l, t]) => `- ${l}: ${t}`), ...(r.good ? ['', '■ 마음에 든 점', r.good] : []), ...(r.bad ? ['', '■ 걸리는 점', r.bad] : []), ...(r.asOf ? ['', `실거래 출처: 국토교통부 (${r.asOf} 기준)`] : [])].join('\n');

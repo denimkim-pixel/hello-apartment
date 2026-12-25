@@ -878,3 +878,6 @@ svg.big .area { fill: #24684d14; } svg.big .line { stroke: var(--green); } .spar
 .ez-news { background: #f3f6f0 !important; }
 .mc-next, .rp-t, .page-head p, .card p, .note { word-break: keep-all; overflow-wrap: anywhere; }
 .empty .mascot { margin: 0 auto 6px; }
+
+.pl-d { display: block; color: var(--muted); font-size: 14px; } .plan .past { opacity: .5; } .plan .st-form h3 { margin-bottom: 12px; } .plan .rdy-p { margin-top: 4px; }
+.h-split .h-btn { margin-top: 0; } .plan .h-row b, .plan .h-row span + b { white-space: nowrap; }

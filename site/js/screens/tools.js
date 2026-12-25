@@ -1,9 +1,10 @@
 // 🧮 내집마련 도구 화면 — 구매 진단 · 대출 · 전세·매매 · 갈아타기
 import { planCalc, loanCalc, compareCalc, moveCalc } from '../calc/tools.js';
-import { saleNet, RATE } from '../calc/me.js';
 import { brokerFee } from '../calc/buy.js';
 import { monthlyPayment } from '../calc/loan.js';
 import { won, wonw, esc } from '../format.js';
+
+export const RATE = 5; // 2026.12.15 5대 은행 주담대 변동 4.47~6.51%
 
 const PANELS = [['plan', '구매 진단'], ['loan', '대출'], ['compare', '전세·매매'], ['move', '갈아타기']];
 const LOCK = { ltv: 'LTV(집값 대비 비율)', cap: '가격대별 대출 상한', dsr: '소득(DSR)', wanted: '희망액' };
@@ -19,13 +20,13 @@ const fromIn = (x, u) => (u === '억' ? x * 1e8 : u === '만' ? x * 1e4 : x);
 
 /** 도구 기본값: 내 숫자(me)에서 채워요 */
 export function toolDefaults(v) {
-  const s = saleNet(v), cash = Math.max(0, s.net + v.stocks + v.gym), price = v.goal || 8e8;
+  const cash = Math.max(0, v.cash), price = v.goal || 8e8;
   const pay = monthlyPayment(Math.max(0, price * 1.03 - cash), RATE, 30), budget = Math.ceil((pay + 80e4) / 1e5) * 1e5;
   return {
-    plan: { cash: Math.max(0, s.net + v.stocks + v.gym), income: v.income, existing: 0, rate: RATE, years: 30, target: v.goal || null, reg: true, first: false },
+    plan: { cash, income: v.income, existing: 0, rate: RATE, years: 30, target: v.goal || null, reg: true, first: !!v.first },
     loan: { principal: 6e8, rate: RATE, years: 30 },
     compare: { price, deposit: Math.min(cash, Math.round(price * 0.55 / 1e7) * 1e7), cash, budget, rate: RATE, loanYears: 30, years: 10, growth: 2, invest: 4, buyCost: 3, maint: 30e4, rent: 0 },
-    move: { sale: v.sellPrice, oldDebt: v.jeonse + v.secured, saleCost: brokerFee(v.sellPrice), cash: v.stocks + v.gym, buy: v.goal || 12e8, newLoan: 6e8, rate: RATE, years: 30 },
+    move: { sale: v.sale, oldDebt: v.debt, saleCost: brokerFee(v.sale), cash: v.extra, buy: v.goal || 12e8, newLoan: 6e8, rate: RATE, years: 30 },
   };
 }
 
@@ -45,7 +46,7 @@ export function renderTools(root, { panel = 'plan', t, only = null }, nav) {
       <div class="h-result"><div class="h-result-title">이 조건에서 살 수 있는 최대 집값 (84㎡ 부대비용 기준)</div><div class="h-result-value">${wonw(r.max)}</div>
         <div class="h-grid2">${metric('대출', wonw(r.loan))}${metric('월 원리금', mw(r.monthly))}${metric('부대비용', mw(r.costs))}${metric('대출을 막는 것', LOCK[r.lock] || r.lock)}</div>
         ${tg ? `<div class="h-notice ${tg.gap < 0 ? 'warn' : ''}">목표 ${wonw(p.target)}: ${tg.gap < 0 ? `${mw(-tg.gap)} 부족해요` : `${mw(tg.gap)} 여유가 있어요`} · 대출 ${wonw(tg.loan.amount)}, 월 ${mw(tg.monthly)}</div>` : ''}</div>
-      <p class="h-muted">규제지역 = 2026년 서울 전역·경기 일부 기준 규칙. 수도권 비규제는 LTV 70%·상한 6억 가정. 은행 심사·담보평가는 반영하지 않아요. 쓸 수 있는 현금 기본값 = 지금 집 팔고 남는 돈 + 주식 + 사업체 정리 자금.</p></div>`;
+      <p class="h-muted">규제지역 = 2026년 서울 전역·경기 일부 기준 규칙. 수도권 비규제는 LTV 70%·상한 6억 가정. 은행 심사·담보평가는 반영하지 않아요. 쓸 수 있는 현금은 내 정보에 넣은 숫자로 채워요.</p></div>`;
   } else if (panel === 'loan') {
     const l = t.loan, r = loanCalc(l);
     body = `<div class="card"><h2>주택담보대출 계산기</h2><p class="note">원리금균등상환 기준이에요.</p>
@@ -70,16 +71,16 @@ export function renderTools(root, { panel = 'plan', t, only = null }, nav) {
       <div class="h-result"><div class="h-result-title">매수 뒤 남는 돈</div><div class="h-result-value" style="color:${r.left < 0 ? 'var(--bad)' : 'var(--green)'}">${wonw(r.left)}</div>
         <div class="h-grid2">${metric('지금 집 팔고 남는 돈', wonw(r.saleNet))}${metric('더 넣을 현금', wonw(m.cash))}${metric('새 집 총비용', wonw(r.buyTotal))}${metric('새 대출 월 원리금', mw(r.monthly))}</div>
         <div class="h-notice ${r.left < 0 ? 'warn' : ''}">${r.left < 0 ? `${mw(-r.left)} 더 필요해요.` : `계산상 ${mw(r.left)}이 남아요.`} 취득세·중개보수(84㎡ 기준)는 새 집 총비용에 들어 있어요. 양도세는 매도 비용에 직접 넣어 주세요.</div></div>
-      <p class="h-muted">기본값은 MY의 내 숫자에서 가져왔어요(매도가 ${won(m.sale)}·전세금+담보대출·주식·목표가). 새 대출은 은행 한도를 따로 확인하세요.</p></div>`;
+      <p class="h-muted">기본값은 내 정보에 넣은 숫자예요. 새 대출은 은행 한도를 따로 확인하세요.</p></div>`;
   }
   root.innerHTML = `<section class="screen tools">
-    <button class="h-back" data-act="home"><svg><use href="#i-back"/></svg>홈</button>
-    <div class="page-head"><h1>내집마련 도구</h1></div>
+    <button class="h-back" data-act="home"><svg><use href="#i-back"/></svg>내 정보</button>
+    <div class="page-head"><h1>계산기</h1></div>
     <div class="seg tool-tabs" style="grid-template-columns:repeat(${only ? only.length : 4},1fr)">${PANELS.filter(([k]) => !only || only.includes(k)).map(([k, l]) => `<button class="${k === panel ? 'on' : ''}" data-panel="${k}">${l}</button>`).join('')}</div>
     ${body}
     <button class="h-btn sub" data-act="reset">내 숫자로 다시 채우기</button>
   </section>`;
-  root.querySelector('[data-act="home"]').onclick = () => nav.home();
+  root.querySelector('[data-act="home"]').onclick = () => nav.tab('my');
   root.querySelector('[data-act="reset"]').onclick = () => nav.resetTools(panel);
   root.querySelectorAll('[data-panel]').forEach(b => (b.onclick = () => nav.setToolPanel(b.dataset.panel)));
   root.querySelectorAll('[data-tg]').forEach(b => (b.onclick = () => { const [g, k, v] = b.dataset.tg.split('.'); nav.setTool(g, k, v === '1'); }));

@@ -1,4 +1,5 @@
 // 👋 공개판 — 처음 시작(빈 칸) · 홈 · 담은 집 · 내 정보
+import { RULES_AS_OF } from '../rules-2026.js';
 import { REGIONS, COMPLEXES } from '../data/homes.js';
 import { mascot, say, growth } from '../mascot.js';
 import { NEWS } from '../data/extra.js';
@@ -49,7 +50,8 @@ export function renderStart(root, { p }, nav) {
 const LOCK = { ltv: '집값에 비해 빌릴 수 있는 비율', cap: '집값별 대출 상한', dsr: '내 소득' };
 const TERMS = [['LTV', '집값의 몇 %까지 빌릴 수 있는지예요. 서울은 보통 40%, 생애최초는 70%예요.'], ['DSR', '1년 소득 중 대출 갚는 데 쓸 수 있는 비율이에요. 은행은 40%까지 봐요.'], ['스트레스 금리', '나중에 금리가 오를 것까지 쳐서 심사하는 방식이에요. 실제 이자는 아니지만 한도가 줄어요.'], ['토지거래허가', '서울 전체와 경기 일부는 살 때 허가를 받고, 직접 들어가 2년 살아야 해요.'], ['59㎡ · 84㎡', '각각 옛날 25평형, 34평형 정도예요.']];
 
-export function renderHome(root, { p, r, budget, size, region, saved, checks, reports = [], market }, nav) {
+const GO = '<svg class="go"><use href="#i-chevron"/></svg>';
+export function renderHome(root, { p, r, budget, size, region, saved, checks, reports = [], market, plan = {}, goal }, nav) {
   if (!r) {
     root.innerHTML = `<section class="screen home"><div class="page-head"><h1>안녕하세요!</h1></div>
       <button class="st-pick" data-start><b>내 예산 계산하기</b><small>1분이면 돼요</small></button>
@@ -62,12 +64,17 @@ export function renderHome(root, { p, r, budget, size, region, saved, checks, re
   const can = tiles.filter(t => t[key] <= budget).sort((a, b) => b[key] - a[key]), near = tiles.filter(t => t[key] > budget).sort((a, b) => a[key] - b[key]).slice(0, 3);
   const nCx = COMPLEXES.filter(c => c.gu.startsWith(region + ':') && c.price[size] != null && c.price[size] <= budget).length;
   const word = region === 'seoul' ? '구' : region === 'gyeonggi' ? '시' : '동네';
-  const steps = [['money', '내 예산 알기', true, null], ['pick', '마음에 드는 집 3곳 담기', saved.length >= 3, `지금 ${saved.length}곳`], ['visit', '직접 가 보고 보고서 쓰기', reports.length > 0, reports.length ? `${reports.length}곳 기록했어요` : '낮과 저녁에 한 번씩'], ['bank', '은행 두 곳에서 한도 확인', !!checks.bank, '이 앱의 숫자는 참고용이에요'], ['check', '계약 전 등기부등본 확인', !!checks.check, '집주인과 빚을 확인해요']];
+  const steps = [['money', '내 예산 알기', true, null], ['goal', '목표 집값 정하기', !!plan.goal, '목표 집 계획에서 정해요'], ['pick', '마음에 드는 집 3곳 담기', saved.length >= 3, `지금 ${saved.length}곳`], ['visit', '직접 가 보고 보고서 쓰기', reports.length > 0, reports.length ? `${reports.length}곳 기록했어요` : '낮과 저녁에 한 번씩'], ['bank', '은행 두 곳에서 한도 확인', !!checks.bank, '이 앱의 숫자는 참고용이에요'], ['pay', '한 달 상환액이 감당할 만한지 확인', !!(goal && plan.maxPay && goal.monthly <= plan.maxPay), !goal || !plan.maxPay ? '목표 집 계획에서 한도를 정해요' : goal.monthly <= plan.maxPay ? '정한 한도 안이에요' : '정한 한도를 넘어요'], ['calm', '일주일 뒤에도 사고 싶은지 생각하기', !!checks.calm, '급한 마음이면 한 번 쉬어 가요'], ['check', '계약 전 등기부등본 확인', !!checks.check, '집주인과 빚을 확인해요']];
   root.innerHTML = `<section class="screen home">
     <article class="h-hero"><div class="h-hero-top"><p>살 수 있는 집값</p><button class="h-chip" data-edit>숫자 고치기</button></div>
       <div class="h-amount" style="margin:8px 0 14px">${budget > 0 ? wonw(budget) : '아직 어려워요'}</div>
       ${budget > 0 ? `<div class="rd-sum"><div><span>내 돈</span><b>${wonw(r.cash)}</b></div><div><span>대출</span><b>+${wonw(r.loan)}</b></div><div><span>세금·중개비·이사비</span><b>−${wonw(r.costs)}</b></div></div>
       <p style="margin-top:12px;font-size:15px;line-height:1.6">${r.loan > 0 ? `한 달에 약 <b style="color:#fff">${Math.round(r.monthly / 1e4).toLocaleString()}만원</b>씩 30년 갚아요(금리 5%). 대출을 더 못 받는 이유는 ${LOCK[r.lock] || '한도'} 때문이에요.` : '소득이 없으면 대출이 거의 나오지 않아요.'}</p>` : '<p>내 돈이 세금과 중개비보다 적어요. 숫자를 다시 확인해 보세요.</p>'}</article>
+
+    <div class="card nav-list">
+      <button data-plan><span class="h-tile-icon"><svg><use href="#i-flag"/></svg></span><span><strong>목표 집 계획</strong><small>${goal ? `${wonw(plan.goal)}까지 ${goal.gap >= 0 ? '살 수 있어요' : `${wonw(-goal.gap)} 모자라요`}` : '목표를 정하면 모자란 돈을 계산해요'}</small></span>${GO}</button>
+      <button data-saved><span class="h-tile-icon"><svg><use href="#i-cart"/></svg></span><span><strong>담은 집</strong><small>${saved.length ? `${saved.length}곳 비교하기` : '지도에서 마음에 드는 집을 담아요'}</small></span>${GO}</button>
+      <button data-rep><span class="h-tile-icon"><svg><use href="#i-note"/></svg></span><span><strong>임장 보고서</strong><small>${reports.length ? `${reports.length}곳 기록했어요` : '가 본 집을 사진과 함께 기록해요'}</small></span>${GO}</button></div>
 
     <div class="section-top"><h2>갈 수 있는 동네</h2><span class="rdy-p" style="flex-wrap:nowrap">${[59, 84].map(s => `<button class="chip ${s === size ? 'on' : ''}" data-size="${s}">${s === 59 ? '25평' : '34평'}</button>`).join('')}</span></div>
     <div class="card"><div class="seg" style="grid-template-columns:repeat(3,1fr)">${Object.entries(REG).map(([k, l]) => `<button class="${k === region ? 'on' : ''}" data-region="${k}">${l}</button>`).join('')}</div>
@@ -80,10 +87,8 @@ export function renderHome(root, { p, r, budget, size, region, saved, checks, re
 
     <div class="section-top"><h2>집 사는 순서</h2></div>
     ${growth(steps.filter(s => s[2]).length, steps.length)}
-    <div class="card rdy">${steps.map(([k, t, on, s]) => { const auto = k === 'money' || k === 'pick' || k === 'visit';
+    <div class="card rdy">${steps.map(([k, t, on, s]) => { const auto = !['bank', 'calm', 'check'].includes(k);
       return `<${auto ? 'div' : 'button'} class="rdy-i ${on ? 'on' : ''}" ${auto ? '' : `data-ck="${k}" aria-pressed="${on}"`}><i>${on ? '✓' : ''}</i><span><b>${t}</b>${s ? `<small>${s}${auto ? '' : ' · 했으면 누르기'}</small>` : ''}</span></${auto ? 'div' : 'button'}>`; }).join('')}</div>
-    <button class="road-entry" data-rep><strong>임장 보고서</strong><small>${reports.length ? `${reports.length}곳 기록 · 비교하고 공유하기` : '가 본 집을 눌러서 기록하기'}</small><svg><use href="#i-chevron"/></svg></button>
-    ${saved.length ? `<button class="h-btn sub" data-saved style="margin-bottom:14px">담은 집 ${saved.length}곳 비교하기</button>` : ''}
     ${terms()}
     <p class="source">집값: 국토교통부 실거래가 최근 12개월 중간값. ${p.mode === 'move' ? '지금 집이 한 채이고 양도세가 없다고 보고 계산했어요. ' : ''}계획을 돕는 참고용이며 실제 대출과 세금은 은행·세무사에게 확인하세요.</p></section>`;
   const $ = q => root.querySelectorAll(q);
@@ -94,6 +99,7 @@ export function renderHome(root, { p, r, budget, size, region, saved, checks, re
   $('[data-map]').forEach(b => (b.onclick = () => nav.openInBudget()));
   $('[data-market]').forEach(b => (b.onclick = () => nav.tab('market')));
   $('[data-ck]').forEach(b => (b.onclick = () => nav.check(b.dataset.ck)));
+  $('[data-plan]').forEach(b => (b.onclick = () => nav.openPlan()));
   $('[data-rep]').forEach(b => (b.onclick = () => nav.openReports()));
   $('[data-saved]').forEach(b => (b.onclick = () => nav.openCart()));
 }
@@ -117,11 +123,15 @@ export function renderInfo(root, { p, canSave }, nav) {
   root.innerHTML = `<section class="screen"><div class="page-head"><h1>내 정보</h1><p>넣은 숫자는 이 휴대폰에만 저장돼요.</p></div>
     <div class="card"><h3>내 숫자</h3>${p.mode && p.income != null ? fs.map(([k, l]) => `<div class="h-list-row h-row"><span>${l}</span><b>${wonw(p[k] || 0)}</b></div>`).join('') + (p.mode === 'buy' ? `<div class="h-list-row h-row"><span>집 가진 적</span><b>${p.first ? '없음 (생애최초)' : '있음'}</b></div>` : '') : '<p class="note">아직 넣은 숫자가 없어요.</p>'}
       <button class="h-btn" data-start style="margin-top:14px">${p.income != null ? '숫자 고치기' : '숫자 넣기'}</button></div>
-    <div class="card"><h3>계산기</h3><div class="h-grid2"><button class="h-tile" data-tool="loan"><strong>대출 계산기</strong><small>한 달에 얼마 갚나</small></button><button class="h-tile" data-tool="compare"><strong>전세 vs 매매</strong><small>어느 쪽이 나을까</small></button></div></div>
+    <div class="card"><h3>계산기</h3><div class="h-grid2">${[['plan', '살 수 있는 집값', '조건을 바꿔 보기'], ['loan', '대출 계산기', '한 달에 얼마 갚나'], ['compare', '전세 vs 매매', '어느 쪽이 나을까'], ['move', '갈아타기', '팔고 사면 얼마 남나']].map(([k, a, b]) => `<button class="h-tile" data-tool="${k}"><strong>${a}</strong><small>${b}</small></button>`).join('')}</div></div>
+    <div class="card"><h3>기록 옮기기</h3><p class="note">새 휴대폰으로 바꾸거나 기록을 지키고 싶을 때 써요. 보고서 사진은 들어가지 않아요. 사파리는 오래 안 쓰면 기록을 지울 수 있으니 홈 화면에 추가해 쓰거나 가끔 백업해 두세요.</p>
+      <div class="h-split"><button class="h-btn sub" data-exp>백업 만들기</button><button class="h-btn sub" data-imp>백업 불러오기</button></div><input type="file" accept=".json,application/json" data-file hidden></div>
     <button class="road-entry thin" data-tuto><strong>사용법 다시 보기</strong><small>내집이가 1분 안에 알려 드릴게요</small><svg><use href="#i-chevron"/></svg></button>
     <div class="card"><h3>모두 지우기</h3><p class="note">${canSave ? '숫자, 담은 집, 보고서와 사진을 지우고 처음부터 시작해요.' : '이 브라우저에서는 저장이 안 돼요. 닫으면 숫자가 사라져요.'}</p><button class="h-btn danger" data-reset>모든 기록 지우기</button></div>
-    <p class="source">헬로! 내집마련 1.0.1 · 시세 출처: 국토교통부 아파트매매 실거래가. 계산은 2026년 12월 대출·세금 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
+    <p class="source">헬로! 내집마련 1.1 · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
   root.querySelector('[data-start]').onclick = () => nav.start();
+  const file = root.querySelector('[data-file]'); root.querySelector('[data-exp]').onclick = () => nav.exportData(); root.querySelector('[data-imp]').onclick = () => file.click();
+  file.onchange = async () => { const f = file.files[0]; if (f) nav.importData(await f.text()); file.value = ''; };
   root.querySelectorAll('[data-tool]').forEach(b => (b.onclick = () => nav.openTools(b.dataset.tool)));
   root.querySelector('[data-tuto]').onclick = () => nav.tutorial();
   root.querySelector('[data-reset]').onclick = () => nav.reset();
