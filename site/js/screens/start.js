@@ -18,8 +18,8 @@ export function renderStart(root, { p }, nav) {
   if (!p.mode) {
     root.innerHTML = `<section class="screen start">
       <div class="page-head st-top"><h1>내 돈으로<br>어떤 집을 살 수 있을까?</h1></div><div class="st-stand"><p>숫자 몇 개만 넣으면<br>살 수 있는 집값과<br>동네를 보여 드려요.</p>${mascot("hello", 148)}</div>
-      <button class="st-pick" data-mode="buy"><b>집이 없어요</b><small>첫 집이나 다시 살 집을 찾아요</small></button>
-      <button class="st-pick" data-mode="move"><b>집이 있어요</b><small>팔고 다른 집으로 옮기고 싶어요</small></button>
+      <button class="st-pick" data-mode="buy"><b>내 집을 갖고 싶어요</b><small>첫 집도, 다시 사는 집도 좋아요</small></button>
+      <button class="st-pick" data-mode="move"><b>다른 집으로 옮기고 싶어요</b><small>지금 집을 팔고 다음 집을 찾아요</small></button>
       <button class="h-btn sub" data-skip>숫자 없이 시세만 둘러보기</button>
       <p class="h-muted" style="text-align:center;margin-top:16px">가입이 없어요. 넣은 숫자는 이 휴대폰에만 저장돼요.</p></section>`;
     root.querySelectorAll('[data-mode]').forEach(b => (b.onclick = () => nav.setProfile({ mode: b.dataset.mode })));
@@ -32,7 +32,7 @@ export function renderStart(root, { p }, nav) {
     <div class="page-head"><h1>${p.mode === 'buy' ? '내 돈 알려주기' : '지금 집과 내 돈'}</h1><p>대략이어도 괜찮아요. 나중에 고칠 수 있어요.</p></div>
     <form class="card st-form" data-form novalidate>${fs.map(([k, l, u, h]) => `<div class="st-f"><label for="s-${k}">${l}</label>
         <div class="h-ctl"><input id="s-${k}" type="number" inputmode="decimal" min="0" step="any" data-k="${k}" data-u="${u}" value="${show(p[k], u)}" placeholder="숫자 입력"><span class="unit">${u}</span></div><small data-live="${k}">${h}</small></div>`).join('')}
-      ${p.mode === 'buy' ? `<div class="st-f"><label>지금까지 집을 가진 적이 있나요?</label><div class="h-toggle"><button type="button" class="${p.first === true ? 'on' : ''}" data-first="1">없어요</button><button type="button" class="${p.first === false ? 'on' : ''}" data-first="0">있어요</button></div><small>한 번도 없으면 '생애최초'라 대출을 더 받을 수 있어요. 배우자도 없어야 해요.</small></div>` : ''}
+      ${p.mode === 'buy' ? `<div class="st-f"><label>이번에 사면 생애 첫 집인가요?</label><div class="h-toggle"><button type="button" class="${p.first === true ? 'on' : ''}" data-first="1">네, 처음이에요</button><button type="button" class="${p.first === false ? 'on' : ''}" data-first="0">아니요</button></div><small>처음이면 '생애최초'라 대출을 더 받을 수 있어요. 배우자도 집을 가진 적이 없어야 해요.</small></div>` : ''}
       <button class="h-btn" type="submit">살 수 있는 집값 보기</button></form></section>`;
   const read = () => { const o = {}; root.querySelectorAll('[data-k]').forEach(i => { const s = i.value.trim(), x = +s; o[i.dataset.k] = s === '' || !Number.isFinite(x) || x < 0 ? null : x * unitOf(i.dataset.u); }); return o; };
   root.querySelector('[data-back]').onclick = () => nav.setProfile({ mode: null });
@@ -42,7 +42,7 @@ export function renderStart(root, { p }, nav) {
   root.querySelector('[data-form]').onsubmit = e => {
     e.preventDefault(); const o = read(), miss = fs.find(([k]) => o[k] == null);
     if (miss) { nav.toast(`'${miss[1]}'을(를) 넣어 주세요. 없으면 0`); root.querySelector(`#s-${miss[0]}`).focus(); return; }
-    if (p.mode === 'buy' && p.first == null) return nav.toast('집을 가진 적이 있는지 골라 주세요');
+    if (p.mode === 'buy' && p.first == null) return nav.toast('생애 첫 집인지 골라 주세요');
     nav.setProfile(o, true);
   };
 }
@@ -130,14 +130,14 @@ export function renderSaved(root, { saved, parts, hasBudget }, nav) {
 export function renderInfo(root, { p, canSave }, nav) {
   const fs = p.mode ? F[p.mode] : [];
   root.innerHTML = `<section class="screen">${perch('<h1>내 정보</h1><p>넣은 숫자는 이 휴대폰에만 저장돼요.</p>', 'note')}
-    <div class="card"><h3>내 숫자</h3>${p.mode && p.income != null ? fs.map(([k, l]) => `<div class="h-list-row h-row"><span>${l}</span><b>${wonw(p[k] || 0)}</b></div>`).join('') + (p.mode === 'buy' ? `<div class="h-list-row h-row"><span>집 가진 적</span><b>${p.first ? '없음 (생애최초)' : '있음'}</b></div>` : '') : '<p class="note">아직 넣은 숫자가 없어요.</p>'}
+    <div class="card"><h3>내 숫자</h3>${p.mode && p.income != null ? fs.map(([k, l]) => `<div class="h-list-row h-row"><span>${l}</span><b>${wonw(p[k] || 0)}</b></div>`).join('') + (p.mode === 'buy' ? `<div class="h-list-row h-row"><span>생애 첫 집</span><b>${p.first ? '네' : '아니요'}</b></div>` : '') : '<p class="note">아직 넣은 숫자가 없어요.</p>'}
       <button class="h-btn" data-start style="margin-top:14px">${p.income != null ? '숫자 고치기' : '숫자 넣기'}</button></div>
     <div class="card"><h3>계산기</h3><div class="h-grid2">${[['plan', '살 수 있는 집값', '조건을 바꿔 보기'], ['loan', '대출 계산기', '한 달에 얼마 갚나'], ['compare', '전세 vs 매매', '어느 쪽이 나을까'], ['move', '갈아타기', '팔고 사면 얼마 남나']].map(([k, a, b]) => `<button class="h-tile" data-tool="${k}"><strong>${a}</strong><small>${b}</small></button>`).join('')}</div></div>
     <div class="card"><h3>기록 옮기기</h3><p class="note">새 휴대폰으로 바꾸거나 기록을 지키고 싶을 때 써요. 보고서 사진은 들어가지 않아요. 사파리는 오래 안 쓰면 기록을 지울 수 있으니 홈 화면에 추가해 쓰거나 가끔 백업해 두세요.</p>
       <div class="h-split"><button class="h-btn sub" data-exp>백업 만들기</button><button class="h-btn sub" data-imp>백업 불러오기</button></div><input type="file" accept=".json,application/json" data-file hidden></div>
     <button class="road-entry thin" data-tuto><strong>사용법 다시 보기</strong><small>내집이가 1분 안에 알려 드릴게요</small><svg><use href="#i-chevron"/></svg></button>
     <div class="card"><h3>모두 지우기</h3><p class="note">${canSave ? '숫자, 담은 집, 보고서와 사진을 지우고 처음부터 시작해요.' : '이 브라우저에서는 저장이 안 돼요. 닫으면 숫자가 사라져요.'}</p><button class="h-btn danger" data-reset>모든 기록 지우기</button></div>
-    <p class="source">헬로! 내집마련 1.4 · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
+    <p class="source">헬로! 내집마련 1.4.1 · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
   root.querySelector('[data-start]').onclick = () => nav.start();
   const file = root.querySelector('[data-file]'); root.querySelector('[data-exp]').onclick = () => nav.exportData(); root.querySelector('[data-imp]').onclick = () => file.click();
   file.onchange = async () => { const f = file.files[0]; if (f) nav.importData(await f.text()); file.value = ''; };
