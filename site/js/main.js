@@ -12,6 +12,7 @@ import { runTutorial, afterSplash, appReady } from './tutorial.js';
 import { setPhotoStore, clearFiles } from './photos.js';
 import { needMore } from './calc/goal.js';
 import { renderFeed } from './screens/feed.js';
+import { renderFeedback } from './screens/feedback.js';
 import { renderPlan, PLAN_DEFAULT } from './screens/plan.js';
 import { toBackup, fromBackup } from './backup.js';
 import { EMPTY, renderStart, renderHome, renderSaved, renderInfo } from './screens/start.js';
@@ -68,6 +69,7 @@ const nav = {
   setFeedOpen() { S.manual = null; S.feed = 'in'; save(); nav.tab('feed'); },
   openFromFeed(id) { S.from = 'feed'; S.cx = id; S.screen = 'complex'; render(); },
   home() { nav.tab('home'); },
+  openFeedback() { S.screen = 'feedback'; render(); },
   tutorial() { runTutorial(TUTO, () => { S.tuto = true; save(); }); },
   openPlan() { S.screen = 'plan'; render(); },
   setPlan(o, size) { S.plan = { ...S.plan, ...o }; if (size) S.size = size; if ('together' in o || 'pCash' in o || 'pIncome' in o) { S.manual = null; S.tools = null; } save(); render(false); },
@@ -136,12 +138,13 @@ function render(top = true) {
     case 'report': renderReport(root, { st: S.rep, reports: S.reports, saved: S.saved.map(x => x.cid), size: S.size, parts: S.done ? parts : null }, nav); break;
     case 'market': renderMarket().then(up); break;
     case 'tools': S.tools = S.tools || defaults(); renderTools(root, { panel: S.panel, t: S.tools }, nav); break;
+    case 'feedback': renderFeedback(root, nav); break;
     default: renderInfo(root, { p: S.done ? S.p : EMPTY, canSave }, nav);
   }
   if (S.screen === 'complex' && S.from === 'feed') { const l = root.querySelector('[data-act="gu"]'); if (l) { l.textContent = '← 피드'; l.onclick = () => nav.tab('feed'); } }
   if (!S.done && S.screen === 'map') { const eq = root.querySelector('.budget .eq'), er = root.querySelector('.budget .eq-res'); if (eq) eq.remove(); if (er) er.remove(); const sp = root.querySelector('.budget .b-top span'); if (sp) sp.textContent = '이 가격까지 보기'; }
   if (!S.done && S.screen === 'gu') { const e = root.querySelector('.budget .b-top em'); if (e) e.remove(); }
-  const cur = { start: 'home', gu: 'map', complex: S.from === 'feed' ? 'feed' : 'map', saved: 'map', tools: 'my', report: 'home', plan: 'home' }[S.screen] || S.screen;
+  const cur = { start: 'home', gu: 'map', complex: S.from === 'feed' ? 'feed' : 'map', saved: 'map', tools: 'my', feedback: 'my', report: 'home', plan: 'home' }[S.screen] || S.screen;
   document.querySelectorAll('.h-nav [data-tab]').forEach(n => { const on = n.dataset.tab === cur; n.classList.toggle('active', on); on ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'); });
   up();
 }

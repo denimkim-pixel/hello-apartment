@@ -927,3 +927,12 @@ body[data-screen=feed] { overflow: hidden; } body[data-screen=feed] .top { displ
 .fd-body > .mascot { display: block; margin: 0 0 2px -6px; } .fd-ask { position: absolute; right: 16px; bottom: 77px; pointer-events: none; } .fd-ask + .fd-q { position: relative; } .fd-info:has(.fd-ask) h2 { margin-right: 118px; } .fd-info:has(.fd-ask) p { margin-right: 118px; } .fd-reg[hidden] { display: none; }
 @media (max-height: 700px) { .fd-news { padding-top: 66px; } .fd-ask .mascot { width: 96px; height: 96px; } }
 @media (prefers-reduced-motion: no-preference) { .live .fd-face .mascot, .live .fd-ask .mascot { transform-origin: 50% 96%; animation: mcb 1.5s ease-in-out infinite alternate; } }
+
+/* 의견 보내기 */
+.fb h3 { margin: 22px 0 10px; } .fb h3:first-child { margin-top: 0; } .fb h3 small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.fb-chips { display: flex; flex-wrap: wrap; gap: 8px; } .fb-chips button { min-height: 46px; padding: 0 16px; border-radius: 23px; border: 1px solid #dfe6dc; background: #f8f9f5; color: var(--sub); font-size: 16px; font-weight: 700; } .fb-chips button[aria-pressed=true] { background: var(--green); border-color: var(--green); color: #fff; }
+.fb textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; line-height: 1.55; color: inherit; border: 1px solid #dfe6dc; border-radius: 14px; padding: 14px; background: #f8f9f5; resize: vertical; margin-bottom: 14px; } .fb textarea:focus { outline: 0; border-color: #6d9c80; box-shadow: 0 0 0 2px #d9eadb; }
+.fb .h-btn { min-height: 54px; font-size: 17px; } .fb .h-btn:disabled { opacity: .6; } .fb .note { margin: 14px 0 0; } .fb-err { color: var(--bad); font-size: 15.5px; line-height: 1.5; margin: 0 0 12px; }
+.fb-done { text-align: center; } .fb-done h2 { margin: 12px 0 6px; } .fb-done .h-btn { margin-top: 8px; } .fb-done p { margin-bottom: 18px; }
+.fb-link { display: block; width: 100%; min-height: 48px; border: 0; background: none; color: var(--green); font-size: 16px; font-weight: 750; text-decoration: underline; text-underline-offset: 4px; }
+.fb-done .mascot { display: block; margin: 0 auto; }

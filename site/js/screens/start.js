@@ -1,4 +1,5 @@
 // 👋 공개판 — 처음 시작(빈 칸) · 홈 · 담은 집 · 내 정보
+import { VERSION } from '../version.js';
 import { RULES_AS_OF } from '../rules-2026.js';
 import { REGIONS, COMPLEXES } from '../data/homes.js';
 import { mascot, say, growth, perch, homeLevel, homePose, HOME_NAMES } from '../mascot.js';
@@ -93,6 +94,7 @@ export function renderHome(root, { p, r, budget, size, region, saved, checks, re
     <div class="card rdy">${steps.map(([k, t, on, s]) => { const auto = !['bank', 'calm', 'check'].includes(k);
       return `<${auto ? 'div' : 'button'} class="rdy-i ${on ? 'on' : ''}" ${auto ? '' : `data-ck="${k}" aria-pressed="${on}"`}><i>${on ? '✓' : ''}</i><span><b>${t}</b>${s ? `<small>${s}${auto ? '' : ' · 했으면 누르기'}</small>` : ''}</span></${auto ? 'div' : 'button'}>`; }).join('')}</div>
     ${terms()}
+    <button class="fb-link" data-fb>써 보니 어떠세요? 의견 보내기</button>
     <p class="source">집값: 국토교통부 실거래가 최근 12개월 중간값. ${p.mode === 'move' ? '지금 집이 한 채이고 양도세가 없다고 보고 계산했어요. ' : ''}계획을 돕는 참고용이며 실제 대출과 세금은 은행·세무사에게 확인하세요.</p></section>`;
   const $ = q => root.querySelectorAll(q);
   $('[data-edit]').forEach(b => (b.onclick = () => nav.start()));
@@ -106,6 +108,7 @@ export function renderHome(root, { p, r, budget, size, region, saved, checks, re
   $('[data-plan]').forEach(b => (b.onclick = () => nav.openPlan()));
   $('[data-rep]').forEach(b => (b.onclick = () => nav.openReports()));
   $('[data-saved]').forEach(b => (b.onclick = () => nav.openCart()));
+  root.querySelector('[data-fb]').onclick = () => nav.openFeedback();
 }
 const moveCard = (m, r) => `<div class="card mv-card">${m.short ? `<h3>팔아도 갚을 돈이 남아요</h3><p class="note">전세금과 대출을 모두 갚으려면 ${wonw(m.short)}이 더 있어야 해요. 숫자를 다시 확인해 보세요.</p>` : m.diff < 0 ? `<h3>지금 집과 같은 값으로 옮기려면</h3>${m.needIncome ? '<p class="note">둘 중 하나만 채워도 돼요.</p>' : ''}
       <div class="h-list-row h-row"><span>1년 소득이</span><b>${m.needIncome ? `${wonw(m.needIncome)} 이상` : '늘어도 대출 한도에 걸려요'}</b></div>
@@ -135,13 +138,15 @@ export function renderInfo(root, { p, canSave }, nav) {
     <div class="card"><h3>계산기</h3><div class="h-grid2">${[['plan', '살 수 있는 집값', '조건을 바꿔 보기'], ['loan', '대출 계산기', '한 달에 얼마 갚나'], ['compare', '전세 vs 매매', '어느 쪽이 나을까'], ['move', '갈아타기', '팔고 사면 얼마 남나']].map(([k, a, b]) => `<button class="h-tile" data-tool="${k}"><strong>${a}</strong><small>${b}</small></button>`).join('')}</div></div>
     <div class="card"><h3>기록 옮기기</h3><p class="note">새 휴대폰으로 바꾸거나 기록을 지키고 싶을 때 써요. 보고서 사진은 들어가지 않아요. 사파리는 오래 안 쓰면 기록을 지울 수 있으니 홈 화면에 추가해 쓰거나 가끔 백업해 두세요.</p>
       <div class="h-split"><button class="h-btn sub" data-exp>백업 만들기</button><button class="h-btn sub" data-imp>백업 불러오기</button></div><input type="file" accept=".json,application/json" data-file hidden></div>
+    <button class="road-entry thin" data-fb><strong>의견 보내기</strong><small>불편한 점이나 바라는 점을 알려 주세요</small><svg><use href="#i-chevron"/></svg></button>
     <button class="road-entry thin" data-tuto><strong>사용법 다시 보기</strong><small>내집이가 1분 안에 알려 드릴게요</small><svg><use href="#i-chevron"/></svg></button>
     <div class="card"><h3>모두 지우기</h3><p class="note">${canSave ? '숫자, 담은 집, 보고서와 사진을 지우고 처음부터 시작해요.' : '이 브라우저에서는 저장이 안 돼요. 닫으면 숫자가 사라져요.'}</p><button class="h-btn danger" data-reset>모든 기록 지우기</button></div>
-    <p class="source">헬로! 내집마련 1.4.3 · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
+    <p class="source">헬로! 내집마련 ${VERSION} · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 의견 보내기에 직접 적은 글만 전달돼요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
   root.querySelector('[data-start]').onclick = () => nav.start();
   const file = root.querySelector('[data-file]'); root.querySelector('[data-exp]').onclick = () => nav.exportData(); root.querySelector('[data-imp]').onclick = () => file.click();
   file.onchange = async () => { const f = file.files[0]; if (f) nav.importData(await f.text()); file.value = ''; };
   root.querySelectorAll('[data-tool]').forEach(b => (b.onclick = () => nav.openTools(b.dataset.tool)));
+  root.querySelector('[data-fb]').onclick = () => nav.openFeedback();
   root.querySelector('[data-tuto]').onclick = () => nav.tutorial();
   root.querySelector('[data-reset]').onclick = () => nav.reset();
 }
