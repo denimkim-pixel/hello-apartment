@@ -1,6 +1,7 @@
 // 탐색: 실제 경계 지도 → 구 안 동네 지도 → 구별 단지 → 단지 상세. 모든 색은 "내 예산" 기준.
 import { since, fewNote, REGIONS, tileByKey, guComplexes, COMPLEXES, YEARS, IS_SAMPLE, AS_OF, filled } from '../data/homes.js';
 import { findHomes } from '../search.js';
+import { pass, active, without, openFilters } from '../filters.js';
 import { won, pct, esc } from '../format.js';
 import { say } from '../mascot.js';
 import { realMap } from '../realmap.js';
@@ -50,7 +51,7 @@ const dongOf = c => (c.dong || '').split(' ')[0];
 let dongSel = null; // { gu, name } 지도에서 고른 동네
 
 // ── 1. 지도 ──
-export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
+export function renderMap(root, { budget, size, region = 'seoul', filters = {} }, nav) {
   const key = size === 59 ? 'p59' : 'p84';
   const R = REGIONS[region] || REGIONS.seoul;
   const counts = { in: 0, near: 0, out: 0 };
@@ -73,7 +74,8 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
       <div class="legend"><span class="in">예산 안</span><span class="near">10% 이내 초과</span><span class="out">멀어요</span></div>
       <p class="lead-line">${head}</p>
       ${budgetBar(budget, size, nav)}
-      <button class="ghost allbtn" data-all>${R.label} 단지 전체 목록 · 정렬·필터로 찾기</button>
+      <button class="h-btn" data-mfl style="margin-bottom:8px">조건으로 찾기</button>
+      <button class="ghost allbtn" data-all>${R.label} 단지 전체 목록</button>
       <p class="note center">${region === 'gyeonggi' ? '시' : '구'}를 누르면 동네 지도와 단지가 나와요. 두 손가락이나 ＋로 키우면 숨은 이름도 보여요. 숫자는 ${size}㎡ 단지 시세의 중간값</p>
       <p class="source">지도 경계: 통계청 SGIS(가공 vuski/admdongkor) · 국가공간정보포털</p>
       ${sampleBanner}
@@ -81,6 +83,7 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
   bindBudget(root, nav);
   realMap(root.querySelector('[data-map]'), { areas: areasFor(key, budget), focus: region, onArea: k => nav.openGu(k) });
   root.querySelectorAll('[data-region]').forEach(b => (b.onclick = () => nav.setRegion(b.dataset.region)));
+  root.querySelector('[data-mfl]').onclick = () => openFilters({ list: COMPLEXES.filter(c => c.gu.startsWith(region + ':')), size, budget, filters, where: R.label, metrics }, (f, z) => { nav.setFilters(f, z, true); nav.openGu(`${region}:*`); });
   root.querySelector('[data-all]').onclick = () => nav.openGu(`${region}:*`);
   root.querySelector('[data-cart]').onclick = () => nav.openCart();
   const mq = root.querySelector('[data-mq]'), mh = root.querySelector('[data-mhits]');
@@ -118,15 +121,6 @@ export function metrics(c, size) {
   _m.set(k, r); return r;
 }
 
-const FILTERS = [
-  ['inb', '예산 안만', (c, size, budget) => c.price[size] <= budget],
-  ['new5', '5년 이내', c => 2026 - c.year <= 5],
-  ['new', '10년 이내', c => 2026 - c.year <= 10],
-  ['old', '20년 넘음', c => 2026 - c.year >= 20],
-  ['hot', '거래 활발', c => (c.t3 || 0) >= 30],
-  ['back', '전고점 회복', (c, size) => metrics(c, size).back],
-  ['firm', '덜 빠진 집', (c, size) => { const d = metrics(c, size).drop; return d != null && d > -0.15; }],
-];
 const nulLast = (v, dir) => (v == null ? Infinity : dir * v);
 const SORTS = [
   ['asc', '싼 순', (a, b, s) => a.price[s] - b.price[s]],
@@ -149,7 +143,8 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
   const inGu = list, dn = dongSel?.name;
   if (dn) list = list.filter(c => dongOf(c) === dn);
   const total = list.length;
-  FILTERS.forEach(([k, , fn]) => { if (filters[k]) list = list.filter(c => fn(c, size, budget)); });
+  const on = active(filters), scope = dn ? guComplexes(gu).filter(c => dongOf(c) === dn) : all ? COMPLEXES.filter(c => c.gu.startsWith(region + ':')) : guComplexes(gu);
+  if (on.length) list = list.filter(c => pass(c, size, budget, filters, metrics(c, size)));
   const cmp = (SORTS.find(x => x[0] === sort) || SORTS[0])[2];
   list.sort((a, b) => cmp(a, b, size) || a.price[size] - b.price[size]);
   const key = [gu, dn, size, sort, JSON.stringify(filters), budget].join('|');
@@ -168,7 +163,7 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
       <div class="cx-price"><b>${won(p)}</b><em>${f === 'in' ? `${won(-diff)} 남음` : `${won(diff)} 넘음`}</em></div>
       <button class="add ${has ? 'on' : ''}" data-add="${c.id}" aria-label="장바구니">${has ? '✓' : '<svg><use href="#i-cart"/></svg>'}</button>
     </div>`;
-  }).join('') || say('empty', '조건에 맞는 단지가 없어요. 필터를 줄여 주면 다시 찾아볼게요!');
+  }).join('') || say('empty', '조건에 맞는 단지가 없어요. 필터를 하나 빼 주면 다시 찾아볼게요.');
   const more = list.length > shown ? `<button class="ghost more" data-more>${Math.min(60, list.length - shown)}곳 더 보기 · 남은 ${(list.length - shown).toLocaleString()}곳</button>` : '';
 
   root.innerHTML = `
@@ -178,11 +173,10 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
       ${budgetBar(budget, size, nav, true)}
       ${all ? '' : `<div class="rm sm" data-map></div>
       ${dn ? `<button class="chip on rm-off" data-dongoff>${esc(dn)}만 보는 중 ✕</button>` : '<p class="note center">동네를 누르면 그 동네 단지만 보여 줄게요</p>'}`}
-      <div class="sortbar"><span>정렬</span><select data-sort aria-label="정렬">${SORTS.map(([k, label]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${label}</option>`).join('')}</select>
-        ${Object.values(filters).some(Boolean) ? '<button class="link" data-clear>필터 지우기</button>' : ''}</div>
-      <div class="chips">${FILTERS.map(([k, label]) => `<button class="chip ${filters[k] ? 'on' : ''}" data-f="${k}">${label}</button>`).join('')}</div>
+      <div class="sortbar"><button class="fl-open ${on.length ? 'on' : ''}" data-fl>필터${on.length ? ` ${on.length}` : ''}</button><select data-sort aria-label="정렬">${SORTS.map(([k, label]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${label}</option>`).join('')}</select></div>
+      ${on.length ? `<div class="fl-on-list">${on.map(([k, t]) => `<button data-off="${k}" aria-label="${esc(t)} 빼기">${esc(t)}<span>✕</span></button>`).join('')}${on.length > 1 ? '<button class="all" data-clear>모두 지우기</button>' : ''}</div>` : ''}
       <div class="cxlist">${rows}</div>${more}
-      <p class="note center">선은 10년 가격 흐름, 점선은 내 예산 · 덜 빠진 집 = 2019~22년 고점에서 15% 넘게 안 빠짐</p>
+      <p class="note center">선은 가격 흐름, 점선은 내 예산이에요</p>
       ${sampleBanner}
     </section>`;
   bindBudget(root, nav);
@@ -199,7 +193,8 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
   root.querySelector('[data-sort]').onchange = e => nav.setSort(e.target.value);
   const clr = root.querySelector('[data-clear]'); if (clr) clr.onclick = () => nav.clearFilters();
   const m = root.querySelector('[data-more]'); if (m) m.onclick = () => { shown += 60; renderGu(root, { budget, size, gu, filters, sort, inCart }, nav); };
-  root.querySelectorAll('[data-f]').forEach(b => (b.onclick = () => nav.toggleFilter(b.dataset.f)));
+  root.querySelector('[data-fl]').onclick = () => openFilters({ list: scope, size, budget, filters, where: dn || (all ? R.label : gname), metrics }, (f, z) => nav.setFilters(f, z));
+  root.querySelectorAll('[data-off]').forEach(b => (b.onclick = () => nav.setFilters(without(filters, b.dataset.off))));
   root.querySelectorAll('[data-id]').forEach(b => (b.onclick = e => { if (!e.target.closest('[data-add]')) nav.openComplex(b.dataset.id); }));
   root.querySelectorAll('[data-add]').forEach(b => (b.onclick = () => nav.toggleCart(b.dataset.add)));
 }

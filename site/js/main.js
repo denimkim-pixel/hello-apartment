@@ -103,7 +103,7 @@ const nav = {
   openInBudget() { S.manual = null; S.filters = { inb: true }; S.sort = 'desc'; nav.openGu(`${S.region}:*`); },
   openComplex(id) { S.from = null; S.cx = id; S.screen = 'complex'; render(); },
   openComplexAt(id, s) { S.size = s; nav.openComplex(id); },
-  toggleFilter(k) { S.filters[k] = !S.filters[k]; render(false); }, clearFilters() { S.filters = {}; render(false); }, setSort(k) { S.sort = k; render(false); },
+  setFilters(f, size, quiet) { S.filters = f; if (size) { S.size = size; save(); } if (!quiet) render(false); }, clearFilters() { S.filters = {}; render(false); }, setSort(k) { S.sort = k; render(false); },
   openCart() { S.screen = 'saved'; render(); },
   toggleCart(cid) { const id = `${cid}:${S.size}`, c = COMPLEXES.find(x => x.id === cid);
     if (S.saved.some(x => x.id === id)) return nav.unsave(id);
