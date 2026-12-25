@@ -69,7 +69,7 @@ export function renderHome(root, { p, r, budget, size, region, saved, checks, re
     <article class="h-hero"><div class="h-hero-top"><p>살 수 있는 집값</p><button class="h-chip" data-edit>숫자 고치기</button></div>
       <div class="h-amount" style="margin:8px 0 14px">${budget > 0 ? wonw(budget) : '아직 어려워요'}</div>
       ${budget > 0 ? `<div class="rd-sum"><div><span>내 돈</span><b>${wonw(r.cash)}</b></div><div><span>대출</span><b>+${wonw(r.loan)}</b></div><div><span>세금·중개비·이사비</span><b>−${wonw(r.costs)}</b></div></div>
-      <p style="margin-top:12px;font-size:15px;line-height:1.6">${r.loan > 0 ? `한 달에 약 <b style="color:#fff">${Math.round(r.monthly / 1e4).toLocaleString()}만원</b>씩 30년 갚아요(금리 5%). 대출을 더 못 받는 이유는 ${LOCK[r.lock] || '한도'} 때문이에요.` : '소득이 없으면 대출이 거의 나오지 않아요.'}</p>` : '<p>내 돈이 세금과 중개비보다 적어요. 숫자를 다시 확인해 보세요.</p>'}</article>
+      <p style="margin-top:12px;font-size:15px;line-height:1.6">${r.loan > 0 ? `한 달에 약 <b style="color:#fff">${Math.round(r.monthly / 1e4).toLocaleString()}만원</b>씩 30년 갚아요(금리 5%). 대출을 더 못 받는 이유는 ${LOCK[r.lock] || '한도'} 때문이에요.` : '소득이 없으면 대출이 거의 나오지 않아요.'}</p><button class="h-btn" data-feed>이 예산으로 집 넘겨보기 <svg><use href="#i-chevron"/></svg></button>` : '<p>내 돈이 세금과 중개비보다 적어요. 숫자를 다시 확인해 보세요.</p>'}</article>
 
     <div class="card nav-list">
       <button data-plan><span class="h-tile-icon"><svg><use href="#i-flag"/></svg></span><span><strong>목표 집 계획</strong><small>${goal ? `${wonw(plan.goal)}까지 ${goal.gap >= 0 ? '살 수 있어요' : `${wonw(-goal.gap)} 모자라요`}` : '목표를 정하면 모자란 돈을 계산해요'}</small></span>${GO}</button>
@@ -99,6 +99,7 @@ export function renderHome(root, { p, r, budget, size, region, saved, checks, re
   $('[data-map]').forEach(b => (b.onclick = () => nav.openInBudget()));
   $('[data-market]').forEach(b => (b.onclick = () => nav.tab('market')));
   $('[data-ck]').forEach(b => (b.onclick = () => nav.check(b.dataset.ck)));
+  $('[data-feed]').forEach(b => (b.onclick = () => nav.setFeedOpen()));
   $('[data-plan]').forEach(b => (b.onclick = () => nav.openPlan()));
   $('[data-rep]').forEach(b => (b.onclick = () => nav.openReports()));
   $('[data-saved]').forEach(b => (b.onclick = () => nav.openCart()));
@@ -128,7 +129,7 @@ export function renderInfo(root, { p, canSave }, nav) {
       <div class="h-split"><button class="h-btn sub" data-exp>백업 만들기</button><button class="h-btn sub" data-imp>백업 불러오기</button></div><input type="file" accept=".json,application/json" data-file hidden></div>
     <button class="road-entry thin" data-tuto><strong>사용법 다시 보기</strong><small>내집이가 1분 안에 알려 드릴게요</small><svg><use href="#i-chevron"/></svg></button>
     <div class="card"><h3>모두 지우기</h3><p class="note">${canSave ? '숫자, 담은 집, 보고서와 사진을 지우고 처음부터 시작해요.' : '이 브라우저에서는 저장이 안 돼요. 닫으면 숫자가 사라져요.'}</p><button class="h-btn danger" data-reset>모든 기록 지우기</button></div>
-    <p class="source">헬로! 내집마련 1.1 · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
+    <p class="source">헬로! 내집마련 1.2 · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
   root.querySelector('[data-start]').onclick = () => nav.start();
   const file = root.querySelector('[data-file]'); root.querySelector('[data-exp]').onclick = () => nav.exportData(); root.querySelector('[data-imp]').onclick = () => file.click();
   file.onchange = async () => { const f = file.files[0]; if (f) nav.importData(await f.text()); file.value = ''; };
