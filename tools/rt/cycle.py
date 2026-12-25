@@ -3,10 +3,10 @@ import json, glob, math, statistics, collections, sys
 sys.path.insert(0,'.'); from codes import SEOUL, INCHEON, GYEONGGI
 OUT='/home/claude/hello-apartment/site/js/data/real/cycle.json'
 REG={'seoul':[c for c in SEOUL.values()],'gyeonggi':[c for cs in GYEONGGI.values() for c in cs],'incheon':list(INCHEON.values())}
-months=[f'{y}-{m:02d}' for y in range(2017,2027) for m in range(1,13) if (y,m)<=(2026,11)]
+months=[f'{y}-{m:02d}' for y in range(2017,2027) for m in range(1,13) if (y,m)<=(2026,12)]
 def bucket(a):
     a=float(a); return 59 if 52<=a<67 else 84 if 76<=a<90 else (int(a//10)*10)
-out={'months':months,'asOf':'2026-11','note':'신고 기한 30일 → 최근 1~2개월은 덜 집계됨'}
+out={'months':months,'asOf':'2026-12','full':'2026-10','note':'신고 기한 30일 → 최근 1~2개월은 덜 집계됨'}
 for reg,codes in REG.items():
     trades=[]
     for c in codes:

@@ -4,7 +4,7 @@ sys.path.insert(0,'/home/claude/rt'); from codes import SEOUL, INCHEON, GYEONGGI
 OUT=sys.argv[1] if len(sys.argv)>1 else '/home/claude/hello-apartment/site/js/data/real'
 os.makedirs(OUT, exist_ok=True)
 YEARS=list(range(2017,2027))
-NOW=(2026,11)
+NOW=(2026,12)
 def bucket(a):
     a=float(a)
     return 59 if 52<=a<67 else 84 if 76<=a<90 else None

@@ -1,24 +1,25 @@
 // 🏠 홈 — 내 갈아타기 판: 시나리오 요약(히어로) · 도구 · 내 집 · 관심 단지 · 내 일정
 import { SCENARIOS, saleNet, scenarioMax, scenarioBuy } from '../calc/me.js';
+import { reach } from '../calc/road.js';
 import { COMPLEXES } from '../data/homes.js';
 import { won, esc } from '../format.js';
 
 export const ME_FIELDS = [
-  ['sellPrice', '개봉 예상 매도가', '억'],
+  ['sellPrice', '지금 집 예상 매도가', '억'],
   ['jeonse', '돌려줄 전세금', '억'],
-  ['secured', '튼튼론 잔액 (개봉 담보)', '억'],
+  ['secured', '집 담보 대출 잔액', '억'],
   ['stocks', '주식에서 넣을 돈', '억'],
-  ['gym', '체육관 매도 + 보증금', '억'],
+  ['gym', '사업체 정리 자금', '억'],
   ['income', '내 연소득 (대출 심사용)', '만'],
-  ['sibCash', '동생이 넣을 돈', '억'],
-  ['sibIncome', '동생 연소득', '만'],
+  ['sibCash', '공동명의 상대가 넣을 돈', '억'],
+  ['sibIncome', '상대 연소득', '만'],
   ['goal', '목표 집값', '억'],
 ];
 
+export const applyLabels = m => ME_FIELDS.forEach(f => { if (m && m[f[0]]) f[1] = m[f[0]]; });
 export function findWatch(ME) {
   return ME.watch.map(([n, d, memo]) => ({ c: COMPLEXES.find(x => x.name === n && x.dong === d), n, memo })).filter(w => w.c);
 }
-const SHORT = { solo: '혼자', sib: '동생과', inc: '부평·계양', home: '개봉 입주' };
 
 export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
   const s = saleNet(v);
@@ -53,7 +54,8 @@ export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
   root.innerHTML = `
     <section class="screen home">
       <div class="page-head"><h1>${esc(ME.name)}의<br>갈아타기 계획.</h1><p>내 자산에서 시작하는 서울 상급지 갈아타기</p></div>
-      <div class="scn-seg">${SCENARIOS.map(x => `<button class="${x.id === sc.id ? 'on' : ''}" data-pick="${x.id}">${x.icon} ${SHORT[x.id] || x.title}</button>`).join('')}</div>
+      ${ME.road ? `<button class="road-entry" data-road><span class="h-chip">다음 집 로드맵 · 기준 예산 ${won(reach(v, false, 59).max)}</span><strong>${esc(ME.road.head)}</strong><small>닿는 동네 · 매달 추적 · 단지 고르기 · 일정</small><svg><use href="#i-chevron"/></svg></button>` : ''}
+      <div class="scn-seg">${SCENARIOS.map(x => `<button class="${x.id === sc.id ? 'on' : ''}" data-pick="${x.id}">${x.icon} ${x.short}</button>`).join('')}</div>
 
       <article class="h-hero">
         <div class="h-hero-top"><div><p>${esc(sc.when)}</p><h2>${esc(sc.title)}</h2></div><span class="h-chip">목표 ${won(goal)}</span></div>
@@ -64,7 +66,7 @@ export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
       </article>
       <div class="card"><div class="h-steps">${sc.pros.map(t => `<div class="h-step"><span class="h-step-i">좋은 점</span><div><strong>${esc(t)}</strong></div></div>`).join('')}
         ${sc.cons.map(t => `<div class="h-step"><span class="h-step-i" style="background:#fff3e8;color:#8a4b22">걸리는 점</span><div><strong>${esc(t)}</strong></div></div>`).join('')}</div>
-        ${need.length ? `<div class="h-notice warn">튼튼론 잔액·주식 투입액·연소득·동생 몫은 아직 가정값이에요. MY에서 실제 숫자로 바꾸면 다시 계산돼요.</div>` : ''}</div>
+        ${need.length ? `<div class="h-notice warn">${need.map(k => ME_FIELDS.find(f => f[0] === k)[1]).join(' · ')}: 아직 가정값이에요. MY에서 실제 숫자로 바꾸면 다시 계산돼요.</div>` : ''}</div>
 
       <div class="section-top"><h2>내집마련 도구</h2></div>
       <div class="h-grid2">
@@ -80,7 +82,7 @@ export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
         <div class="h-grid2" style="margin-top:12px">
           <div class="h-metric"><small>팔면 (예상)</small><strong>${won(v.sellPrice)}</strong></div>
           <div class="h-metric"><small>돌려줄 전세금</small><strong>${won(v.jeonse)}</strong></div>
-          <div class="h-metric"><small>튼튼론</small><strong>${v.secured ? won(v.secured) : '입력 필요'}</strong></div>
+          <div class="h-metric"><small>담보 대출</small><strong>${v.secured ? won(v.secured) : '입력 필요'}</strong></div>
           <div class="h-metric pos"><small>손에 남는 돈</small><strong>${won(s.net)}</strong></div>
         </div>
         <p class="h-muted" style="margin:10px 0 0">중개보수 ${won(s.fee)} 뺐어요 · 1주택 비과세 가정${s.overTax ? ' · 12억 넘는 부분은 양도세가 있어요' : ''}${ME.home.note ? ' · ' + esc(ME.home.note) : ''}</p>
@@ -88,7 +90,7 @@ export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
 
       <div class="h-grid2">
         <button class="h-tile" data-go="cycle"><span class="h-tile-icon"><svg><use href="#i-cycle"/></svg></span><strong>지금 시장은?</strong><small>서울·경기·인천 국면</small></button>
-        <button class="h-tile" data-go="cmp"><span class="h-tile-icon"><svg><use href="#i-chart"/></svg></span><strong>동네 격차</strong><small>개봉동 ↔ 목표 동네</small></button>
+        <button class="h-tile" data-go="cmp"><span class="h-tile-icon"><svg><use href="#i-chart"/></svg></span><strong>동네 격차</strong><small>내 동네 ↔ 목표 동네</small></button>
       </div>
 
       <div class="section-top"><h2>관심 단지</h2><span class="h-chip" style="background:var(--light);color:var(--green)">${budget != null ? '예산 ' + won(budget) : '실거래 시세'}</span></div>
@@ -108,6 +110,7 @@ export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
 
   const $ = q => root.querySelectorAll(q);
   $('[data-pick]').forEach(b => (b.onclick = () => nav.setScn(b.dataset.pick)));
+  $('[data-road]').forEach(b => (b.onclick = () => nav.openRoad()));
   $('[data-scn]').forEach(b => (b.onclick = () => nav.useScenario(b.dataset.scn)));
   $('[data-tool]').forEach(b => (b.onclick = () => nav.openTools(b.dataset.tool)));
   $('[data-tab]').forEach(b => (b.onclick = () => nav.tab(b.dataset.tab)));

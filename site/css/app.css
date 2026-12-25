@@ -770,3 +770,26 @@ select, input { color: var(--text); }
 .cmp .gapc .seg { grid-template-columns: 1fr 1fr; }
 input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* 로드맵 */
+.road-entry { position: relative; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-left: 6px solid var(--ink-gold); border-radius: var(--radius); padding: 16px 44px 16px 16px; margin-bottom: 14px; display: grid; gap: 6px; }
+.road-entry .h-chip { background: var(--light); color: var(--green); justify-self: start; }
+.road-entry strong { font-size: 18px; line-height: 1.4; word-break: keep-all; } .road-entry small { color: var(--muted); font-size: 13.5px; }
+.road-entry svg { position: absolute; right: 14px; top: 50%; width: 20px; height: 20px; margin-top: -10px; color: var(--green); }
+.rd-lv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rd-lv button { border: 1px solid #ffffff30; background: transparent; color: #dbe8df; border-radius: 14px; padding: 10px 4px; font-size: 15px; font-weight: 750; }
+.rd-lv button small { display: block; font-size: 17px; font-weight: 850; color: #fff; margin-top: 2px; }
+.rd-lv button.on { background: #cce5a3; color: #214d3c; border-color: #cce5a3; } .rd-lv button.on small { color: #214d3c; }
+.h-hero .rd-lvn { margin: 12px 0; font-size: 14.5px; line-height: 1.5; }
+.rd-sum > div { display: flex; justify-content: space-between; padding: 7px 0; font-size: 15.5px; border-bottom: 1px solid #ffffff18; font-variant-numeric: tabular-nums; }
+.rd-sum span { color: #bdd1c5; } .rd-sum .tot { border: 0; padding-top: 12px; align-items: baseline; } .rd-sum .tot b { font-size: 28px; letter-spacing: -1px; }
+.rd-opt { display: flex; gap: 6px; margin-top: 10px; } .rd-opt i { flex: 1; }
+.rd-opt button { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #ffffff30; background: transparent; color: #dbe8df; font-size: 14.5px; font-weight: 750; } .rd-opt button.on { background: #fff; color: #214d3c; }
+.rd-pos { color: var(--green); } .rd-neg { color: var(--bad); }
+.rd-area { border-left: 5px solid #c9d2c5; } .rd-area.in { border-left-color: var(--green); } .rd-area.near { border-left-color: var(--ink-gold); }
+.rd-h { width: 100%; display: flex; justify-content: space-between; gap: 12px; text-align: left; background: none; border: 0; padding: 0; color: inherit; }
+.rd-h strong { font-size: 19px; } .rd-h > div > small { display: block; color: var(--muted); font-size: 13.5px; margin-top: 3px; word-break: keep-all; }
+.road .price { flex: none; text-align: right; font-size: 18px; font-weight: 800; } .road .price small { display: block; font-size: 13px; font-weight: 700; color: var(--bad); } .road .price small.ok { color: var(--green); }
+.rd-k { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 14px; color: var(--muted); } .rd-k b { color: var(--text, #223b31); }
+.rd-why { font-size: 15.5px; line-height: 1.6; margin: 14px 0; } .rd-area h4 { margin: 18px 0 2px; font-size: 16px; }
+.rd-steps .h-step { display: grid; grid-template-columns: 72px 1fr; } .rd-steps .h-step small { font-size: 14px; line-height: 1.5; margin-top: 3px; }

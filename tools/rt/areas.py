@@ -57,9 +57,15 @@ def series(units):
             if nu>=MINP and cnt[w]>=MINT: start=w; idx[w]=100.0; pairs[w]=nu
             continue
         prev=max(i for i in range(w) if idx[i] is not None)
-        rs=[math.log(m[w]/m[prev]) for m in med.values() if w in m and prev in m]
+        # 거래량 가중 중간값: 작은 나홀로 단지가 많은 동네에서 대단지 흐름이 묻히지 않게 (2026-12-25 변경)
+        rs=[(math.log(m[w]/m[prev]),min(len(units[u][w]),len(units[u][prev]))) for u,m in med.items() if w in m and prev in m]
         pairs[w]=len(rs)
-        if len(rs)>=MINP and cnt[w]>=MINT: idx[w]=idx[prev]*math.exp(statistics.median(rs))
+        if len(rs)>=MINP and cnt[w]>=MINT:
+            rs.sort(); half=sum(c for _,c in rs)/2; acc=0
+            for v,c in rs:
+                acc+=c
+                if acc>=half: break
+            idx[w]=idx[prev]*math.exp(v)
     # 현재 대표가: 마지막 창 단지별 중간값의 거래량 가중 중간값 (백만원)
     pts=sorted((m[len(ENDS)-1], len(units[u][len(ENDS)-1])) for u,m in med.items() if len(ENDS)-1 in m)
     p0=None
@@ -81,6 +87,6 @@ for a,sz in G.items():
     if not any(x is not None for x in s['all']['i']): continue
     out.append({'k':a,'l':label,'ty':typ,'r':reg,'s':s})
 print('areas',len(out), collections.Counter(o['ty'] for o in out))
-json.dump({'asOf':'2026-11','ends':ENDS,'win':'전년 12월~그해 11월','minPairs':MINP,'minTrades':MINT,'minDong':MIN_DONG,
+json.dump({'asOf':'2026-11','fetched':'2026-12-25','ends':ENDS,'win':'전년 12월~그해 11월','minPairs':MINP,'minTrades':MINT,'minDong':MIN_DONG,
   'wirye':{'rule':WIRYE_NOTE,'cx':[n for n,_ in wirye.most_common()]},'areas':out},open(OUT,'w'),ensure_ascii=False,separators=(',',':'))
 import os; print(os.path.getsize(OUT)//1024,'KB')

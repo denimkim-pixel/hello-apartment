@@ -5,8 +5,8 @@ const COLORS = ['#C8553D', '#1B8A6B', '#B58B2A', '#7A5AA8'];
 const TYPE = { gu: '서울 구', si: '경기 시', life: '인천 생활권', dong: '동', custom: '묶음' };
 const SIZE = { all: '59+84㎡', 59: '59㎡', 84: '84㎡' };
 export const CMP_DEFAULT = {
-  sel: ['dong:11530:개봉동', 'dong:11530:신도림동', 'incheon:송도', 'custom:위례'],
-  start: 2017, size: 'all', mine: 'dong:11530:개봉동', target: 'dong:11530:신도림동', gsize: '59',
+  sel: ['gu:11530', 'gu:11470', 'incheon:송도', 'custom:위례'],
+  start: 2017, size: 'all', mine: 'gu:11530', target: 'gu:11470', gsize: '59',
   rank: { type: 'gu', per: 3, size: 'all', dir: -1 }, q: '', adding: false,
 };
 
@@ -194,7 +194,7 @@ export async function renderCompare(root, st, nav) {
       <div class="rks">${rankHtml}</div>${ranked.length > 10 ? `<button class="ghost more" data-more>${R.more ? '접기' : `더 보기 · 전체 ${ranked.length}곳`}</button>` : ''}
       <p class="note">표본 부족 ${excluded}곳 제외 (기준: 그 해 같은 단지·면적 쌍 ${d.minPairs}곳 이상, 거래 ${d.minTrades}건 이상) · 눌러서 비교에 추가</p></div>
 
-    <p class="source">출처: 국토교통부 아파트매매 실거래가 (해제 거래 제외, 2017.1~${esc(d.asOf)}) · 같은 단지·같은 면적(59㎡=52~67, 84㎡=76~90)의 해마다 중간값 변화율의 중간값을 이어 붙인 지수 · 위례 = ${esc(d.wirye.rule)} · 동 단위는 10년 거래 ${d.minDong}건 이상만</p>`;
+    <p class="source">출처: 국토교통부 아파트매매 실거래가 (해제 거래 제외, 2017.1~${esc(d.asOf)}) · 같은 단지·같은 면적(59㎡=52~67, 84㎡=76~90)의 해마다 중간값 변화율의 거래량 가중 중간값을 이어 붙인 지수 · 위례 = ${esc(d.wirye.rule)} · 동 단위는 10년 거래 ${d.minDong}건 이상만</p>`;
 
   const $ = s => root.querySelectorAll(s);
   $('[data-rm]').forEach(b => (b.onclick = () => nav.setCmp({ sel: cmp.sel.filter(k => k !== b.dataset.rm) })));

@@ -17,7 +17,7 @@ def job(code, ym):
     json.dump(items, open(p,'w'), ensure_ascii=False); return 1
 region=sys.argv[1]; deadline=time.time()+float(sys.argv[2]) if len(sys.argv)>2 else 1e18
 codes={'seoul':list(SEOUL.values()),'incheon':list(INCHEON.values()),'gyeonggi':[c for cs in GYEONGGI.values() for c in cs]}[region]
-months=[f'{y}{m:02d}' for y in range(2017,2027) for m in range(1,13) if (y,m)<=(2026,11)]
+months=[f'{y}{m:02d}' for y in range(2017,2027) for m in range(1,13) if (y,m)<=(2026,12)]
 todo=[(c,ym) for c in codes for ym in months if not os.path.exists(f'{RAW}/{c}_{ym}.json')]
 print('todo', len(todo), flush=True); t0=time.time(); done=0; err=0
 with cf.ThreadPoolExecutor(int(os.environ.get('W','4'))) as ex:

@@ -1,6 +1,6 @@
 // 🧮 내집마련 도구 화면 — 구매 진단 · 대출 · 전세·매매 · 갈아타기
 import { planCalc, loanCalc, compareCalc, moveCalc } from '../calc/tools.js';
-import { saleNet } from '../calc/me.js';
+import { saleNet, RATE } from '../calc/me.js';
 import { brokerFee } from '../calc/buy.js';
 import { monthlyPayment } from '../calc/loan.js';
 import { won, esc } from '../format.js';
@@ -19,13 +19,13 @@ const fromIn = (x, u) => (u === '억' ? x * 1e8 : u === '만' ? x * 1e4 : x);
 
 /** 도구 기본값: 내 숫자(me)에서 채워요 */
 export function toolDefaults(v) {
-  const s = saleNet(v), cash = Math.max(0, s.net + v.stocks), price = v.goal || 8e8;
-  const pay = monthlyPayment(Math.max(0, price * 1.03 - cash), 4.5, 30), budget = Math.ceil((pay + 80e4) / 1e5) * 1e5;
+  const s = saleNet(v), cash = Math.max(0, s.net + v.stocks + v.gym), price = v.goal || 8e8;
+  const pay = monthlyPayment(Math.max(0, price * 1.03 - cash), RATE, 30), budget = Math.ceil((pay + 80e4) / 1e5) * 1e5;
   return {
-    plan: { cash: Math.max(0, s.net + v.stocks), income: v.income, existing: 0, rate: 4.5, years: 30, target: v.goal || null, reg: true, first: false },
-    loan: { principal: 6e8, rate: 4.5, years: 30 },
-    compare: { price, deposit: Math.min(cash, Math.round(price * 0.55 / 1e7) * 1e7), cash, budget, rate: 4.5, loanYears: 30, years: 10, growth: 2, invest: 4, buyCost: 3, maint: 30e4, rent: 0 },
-    move: { sale: v.sellPrice, oldDebt: v.jeonse + v.secured, saleCost: brokerFee(v.sellPrice), cash: v.stocks, buy: v.goal || 12e8, newLoan: 6e8, rate: 4.5, years: 30 },
+    plan: { cash: Math.max(0, s.net + v.stocks + v.gym), income: v.income, existing: 0, rate: RATE, years: 30, target: v.goal || null, reg: true, first: false },
+    loan: { principal: 6e8, rate: RATE, years: 30 },
+    compare: { price, deposit: Math.min(cash, Math.round(price * 0.55 / 1e7) * 1e7), cash, budget, rate: RATE, loanYears: 30, years: 10, growth: 2, invest: 4, buyCost: 3, maint: 30e4, rent: 0 },
+    move: { sale: v.sellPrice, oldDebt: v.jeonse + v.secured, saleCost: brokerFee(v.sellPrice), cash: v.stocks + v.gym, buy: v.goal || 12e8, newLoan: 6e8, rate: RATE, years: 30 },
   };
 }
 
@@ -45,7 +45,7 @@ export function renderTools(root, { panel = 'plan', t }, nav) {
       <div class="h-result"><div class="h-result-title">이 조건에서 살 수 있는 최대 집값 (84㎡ 부대비용 기준)</div><div class="h-result-value">${won(r.max)}원</div>
         <div class="h-grid2">${metric('대출', won(r.loan) + '원')}${metric('월 원리금', mw(r.monthly))}${metric('부대비용', mw(r.costs))}${metric('대출을 막는 것', LOCK[r.lock] || r.lock)}</div>
         ${tg ? `<div class="h-notice ${tg.gap < 0 ? 'warn' : ''}">목표 ${won(p.target)}원: ${tg.gap < 0 ? `${mw(-tg.gap)} 부족해요` : `${mw(tg.gap)} 여유가 있어요`} · 대출 ${won(tg.loan.amount)}원, 월 ${mw(tg.monthly)}</div>` : ''}</div>
-      <p class="h-muted">규제지역 = 2026년 서울 전역·경기 일부 기준 규칙. 비규제는 LTV 70%(생애최초 80%) 가정. 은행 심사·담보평가는 반영하지 않아요. 쓸 수 있는 현금 기본값 = 개봉 팔고 남는 돈 + 주식에서 넣을 돈.</p></div>`;
+      <p class="h-muted">규제지역 = 2026년 서울 전역·경기 일부 기준 규칙. 비규제는 LTV 70%(생애최초 80%) 가정. 은행 심사·담보평가는 반영하지 않아요. 쓸 수 있는 현금 기본값 = 지금 집 팔고 남는 돈 + 주식 + 사업체 정리 자금.</p></div>`;
   } else if (panel === 'loan') {
     const l = t.loan, r = loanCalc(l);
     body = `<div class="card"><h2>주택담보대출 계산기</h2><p class="note">원리금균등상환 기준이에요.</p>
@@ -70,7 +70,7 @@ export function renderTools(root, { panel = 'plan', t }, nav) {
       <div class="h-result"><div class="h-result-title">매수 뒤 남는 돈</div><div class="h-result-value" style="color:${r.left < 0 ? 'var(--bad)' : 'var(--green)'}">${won(r.left)}원</div>
         <div class="h-grid2">${metric('지금 집 팔고 남는 돈', won(r.saleNet) + '원')}${metric('더 넣을 현금', won(m.cash) + '원')}${metric('새 집 총비용', won(r.buyTotal) + '원')}${metric('새 대출 월 원리금', mw(r.monthly))}</div>
         <div class="h-notice ${r.left < 0 ? 'warn' : ''}">${r.left < 0 ? `${mw(-r.left)} 더 필요해요.` : `계산상 ${mw(r.left)}이 남아요.`} 취득세·중개보수(84㎡ 기준)는 새 집 총비용에 들어 있어요. 양도세는 매도 비용에 직접 넣어 주세요.</div></div>
-      <p class="h-muted">기본값은 MY의 내 숫자에서 가져왔어요(매도가 ${won(m.sale)}·전세금+튼튼론·주식·목표가). 새 대출은 은행 한도를 따로 확인하세요.</p></div>`;
+      <p class="h-muted">기본값은 MY의 내 숫자에서 가져왔어요(매도가 ${won(m.sale)}·전세금+담보대출·주식·목표가). 새 대출은 은행 한도를 따로 확인하세요.</p></div>`;
   }
   root.innerHTML = `<section class="screen tools">
     <button class="h-back" data-act="home"><svg><use href="#i-back"/></svg>홈</button>
