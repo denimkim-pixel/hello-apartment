@@ -5,8 +5,8 @@ const COLORS = ['#C8553D', '#1B8A6B', '#B58B2A', '#7A5AA8'];
 const TYPE = { gu: '서울 구', si: '경기 시', life: '인천 생활권', dong: '동', custom: '묶음' };
 const SIZE = { all: '59+84㎡', 59: '59㎡', 84: '84㎡' };
 export const CMP_DEFAULT = {
-  sel: ['seoul:구로', 'seoul:양천', 'incheon:송도', 'custom:위례'],
-  start: 2017, size: 'all', mine: 'seoul:구로', target: 'seoul:양천', gsize: '59',
+  sel: ['seoul:송파', 'seoul:노원', 'gyeonggi:성남', 'incheon:송도'],
+  start: 2017, size: 'all', mine: 'seoul:노원', target: 'seoul:송파', gsize: '59',
   rank: { type: 'gu', per: 3, size: 'all', dir: -1 }, q: '', adding: false,
 };
 
@@ -16,6 +16,14 @@ async function load() {
   try { const r = await fetch(new URL('../data/real/areas.json', import.meta.url)); DATA = r.ok ? await r.json() : null; } catch { DATA = null; }
   if (DATA) BY = Object.fromEntries(DATA.areas.map(a => [a.k, a]));
   return DATA;
+}
+
+/** 내 집·담은 집이 있는 동네를 골라요(동 자료가 없으면 구·시) */
+export async function autoAreas(homes) {
+  if (!homes.length || !(await load())) return {};
+  const dong = homes.map(h => { const k = `dong:${h.c.id.split('-')[0]}:${(h.c.dong || '').split(' ')[0]}`; return BY[k] ? k : h.c.gu; }), gu = homes.map(h => h.c.gu);
+  const sel = [...new Set([...dong, ...(new Set(dong).size < 2 ? gu : [])])].filter(k => BY[k]).slice(0, 4);
+  return sel.length < 2 ? {} : { sel, mine: sel[0], target: sel[1], gsize: String(homes[0].size) };
 }
 
 const pct = (v, d = 1) => (v == null ? '—' : `${v >= 0 ? '+' : ''}${(v * 100).toFixed(d)}%`);
@@ -44,7 +52,7 @@ function stats(s) {
   return { y1: r(1), y3: r(3), y5: r(5), fromPeak, mdd, n: s.n[L], t: s.t[L] };
 }
 
-function chart(series, ends, start, { h = 210, fmt = v => Math.round(v), ref = 100 } = {}) {
+export function chart(series, ends, start, { h = 210, fmt = v => Math.round(v), ref = 100 } = {}) {
   const s0 = ends.indexOf(start), labels = ends.slice(s0);
   const sets = series.map(x => ({ ...x, ...fill(x.data.slice(s0)) }));
   const all = sets.flatMap(x => x.v).filter(v => v != null).concat(ref != null ? [ref] : []);

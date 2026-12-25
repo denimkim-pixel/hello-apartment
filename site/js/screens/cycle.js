@@ -100,7 +100,7 @@ function bindTabs(root, nav) { root.querySelectorAll('[data-ctab]').forEach(b =>
 export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp, pub = false }, nav) {
   if (tab === 'cmp') {
     if (!root.querySelector('.screen.cmp')) {
-      root.innerHTML = `<section class="screen cycle cmp"><div class="page-head"><h1>Mr.부동산</h1><p>내 동네와 가고 싶은 동네, 격차가 벌어지나 좁혀지나</p></div>${pub ? '' : tabBar('cmp')}<div class="cmp-body"><p class="note center">불러오는 중…</p></div></section>`;
+      root.innerHTML = `<section class="screen cycle cmp"><div class="page-head"><h1>동네 비교</h1><p>내 집, 담은 집, 그 동네를 나란히 봐요</p></div>${pub ? '' : tabBar('cmp')}<div data-homes></div><div class="cmp-body"><p class="note center">불러오는 중…</p></div></section>`;
       bindTabs(root, nav);
     }
     await renderCompare(root, cmp, nav);

@@ -4,6 +4,7 @@ import { RULES_AS_OF } from '../rules-2026.js';
 import { REGIONS, COMPLEXES } from '../data/homes.js';
 import { mascot, say, growth, perch, homeLevel, homePose, HOME_NAMES } from '../mascot.js';
 import { NEWS } from '../data/extra.js';
+import { homeCard, bindHome, homeOf } from './myhome.js';
 import { won, wonw, esc } from '../format.js';
 
 const REG = { seoul: '서울', gyeonggi: '경기', incheon: '인천' };
@@ -15,7 +16,7 @@ const F = {
 const unitOf = u => (u === '억원' ? 1e8 : 1e4);
 const show = (v, u) => (v == null ? '' : +(v / unitOf(u)).toFixed(2));
 
-export function renderStart(root, { p }, nav) {
+export function renderStart(root, { p, home }, nav) {
   if (!p.mode) {
     root.innerHTML = `<section class="screen start">
       <div class="page-head st-top"><h1>내 돈으로<br>어떤 집을 살 수 있을까?</h1></div><div class="st-stand"><p>숫자 몇 개만 넣으면<br>살 수 있는 집값과<br>동네를 보여 드려요.</p>${mascot("hello", 148)}</div>
@@ -31,11 +32,14 @@ export function renderStart(root, { p }, nav) {
   root.innerHTML = `<section class="screen start">
     <button class="h-back" data-back><svg><use href="#i-back"/></svg>처음으로</button>
     <div class="page-head"><h1>${p.mode === 'buy' ? '내 돈 알려주기' : '지금 집과 내 돈'}</h1><p>대략이어도 괜찮아요. 나중에 고칠 수 있어요.</p></div>
+    ${p.mode === 'move' ? homePick(home) : ''}
     <form class="card st-form" data-form novalidate>${fs.map(([k, l, u, h]) => `<div class="st-f"><label for="s-${k}">${l}</label>
         <div class="h-ctl"><input id="s-${k}" type="number" inputmode="decimal" min="0" step="any" data-k="${k}" data-u="${u}" value="${show(p[k], u)}" placeholder="숫자 입력"><span class="unit">${u}</span></div><small data-live="${k}">${h}</small></div>`).join('')}
       ${p.mode === 'buy' ? `<div class="st-f"><label>이번에 사면 생애 첫 집인가요?</label><div class="h-toggle"><button type="button" class="${p.first === true ? 'on' : ''}" data-first="1">네, 처음이에요</button><button type="button" class="${p.first === false ? 'on' : ''}" data-first="0">아니요</button></div><small>처음이면 '생애최초'라 대출을 더 받을 수 있어요. 배우자도 집을 가진 적이 없어야 해요.</small></div>` : ''}
       <button class="h-btn" type="submit">살 수 있는 집값 보기</button></form></section>`;
   const read = () => { const o = {}; root.querySelectorAll('[data-k]').forEach(i => { const s = i.value.trim(), x = +s; o[i.dataset.k] = s === '' || !Number.isFinite(x) || x < 0 ? null : x * unitOf(i.dataset.u); }); return o; };
+  const hp = root.querySelector('[data-hpick]'); if (hp) hp.onclick = () => { nav.setProfile(read()); nav.openHome(); };
+  const hv = root.querySelector('[data-hprice]'); if (hv) hv.onclick = () => nav.setProfile({ ...read(), sale: homeOf(home).price });
   root.querySelector('[data-back]').onclick = () => nav.setProfile({ mode: null });
   root.querySelectorAll('[data-k]').forEach(i => (i.oninput = () => { const x = +i.value, el = root.querySelector(`[data-live="${i.dataset.k}"]`), f = fs.find(q => q[0] === i.dataset.k);
     const v = x * unitOf(i.dataset.u); el.textContent = i.value.trim() === '' ? f[3] : `= ${wonw(v)}${(i.dataset.u === '억원' && x > 100) ? ' · 단위가 억원이 맞나요?' : (i.dataset.u === '만원' && x > 0 && x < 100) ? ' · 단위가 만원이 맞나요?' : ''}`; }));
@@ -48,6 +52,7 @@ export function renderStart(root, { p }, nav) {
   };
 }
 
+const homePick = home => { const h = homeOf(home); return `<div class="card st-home">${h ? `<small>지금 집</small><strong>${esc(h.c.name)}</strong><p class="note">${h.size}㎡ 요즘 시세 ${wonw(h.price)}</p><div class="h-split"><button class="h-btn" data-hprice>판매 가격에 넣기</button><button class="h-btn sub" data-hpick>다른 집 고르기</button></div>` : '<strong>지금 집의 시세를 모르세요?</strong><p class="note">집을 고르면 요즘 실거래가를 채워 드려요. 안 해도 괜찮아요.</p><button class="h-btn sub" data-hpick>지금 집 찾기</button>'}</div>`; };
 const LOCK = { ltv: '집값에 비해 빌릴 수 있는 비율', cap: '집값별 대출 상한', dsr: '내 소득' };
 const TERMS = [['LTV', '집값의 몇 %까지 빌릴 수 있는지예요. 서울은 보통 40%, 생애최초는 70%예요.'], ['DSR', '1년 소득 중 대출 갚는 데 쓸 수 있는 비율이에요. 은행은 40%까지 봐요.'], ['스트레스 금리', '나중에 금리가 오를 것까지 쳐서 심사하는 방식이에요. 실제 이자는 아니지만 한도가 줄어요.'], ['토지거래허가', '서울 전체와 경기 일부는 살 때 허가를 받고, 직접 들어가 2년 살아야 해요.'], ['59㎡ · 84㎡', '각각 옛날 25평형, 34평형 정도예요.']];
 
@@ -121,28 +126,31 @@ const terms = () => `<div class="card st-terms"><h3>모르는 말이 있나요?<
 export function renderSaved(root, { saved, parts, hasBudget }, nav) {
   root.innerHTML = `<section class="screen"><button class="h-back" data-b><svg><use href="#i-back"/></svg>지도</button>
     <div class="page-head"><h1>담은 집</h1><p>${saved.length ? '같은 조건으로 나란히 비교해요.' : ''}</p></div>${saved.length ? '' : say('empty', '아직 담은 집이 없어서 졸고 있었어요. 지도에서 골라 주세요.')}
+    ${saved.length ? '<button class="h-btn" data-cmpgo style="margin-bottom:14px">시세 흐름 비교하기</button>' : ''}
     ${saved.map(c => { const b = hasBudget ? parts(c.price, c.size) : null; return `<div class="card"><div class="h-row"><div><strong style="font-size:18px">${esc(c.name)}</strong><p class="note" style="margin:2px 0 0">${esc(c.dong)} · ${c.size}㎡ · ${c.year}년</p></div><button class="circle-button" data-del="${esc(c.id)}" aria-label="빼기"><svg><use href="#i-trash"/></svg></button></div>
       <div class="h-grid2" style="margin-top:12px"><div class="h-metric"><small>시세</small><strong>${won(c.price)}</strong></div>${b ? `<div class="h-metric ${b.gap >= 0 ? 'pos' : 'neg'}"><small>${b.gap >= 0 ? '사고 남는 돈' : '모자란 돈'}</small><strong>${won(Math.abs(b.gap))}</strong></div><div class="h-metric"><small>대출</small><strong>${won(b.loan)}</strong></div><div class="h-metric"><small>한 달에 갚을 돈</small><strong>${Math.round(b.monthly / 1e4).toLocaleString()}만원</strong></div>` : ''}</div>
       <button class="h-btn sub" data-cx="${esc(c.cid)}" data-s="${c.size}" style="margin-top:12px">자세히 보기</button></div>`; }).join('')}
     ${saved.length ? '' : '<button class="h-btn" data-b>지도 보기</button>'}</section>`;
   root.querySelectorAll('[data-b]').forEach(b => (b.onclick = () => nav.tab('map')));
+  const cg = root.querySelector('[data-cmpgo]'); if (cg) cg.onclick = () => nav.openCompare();
   root.querySelectorAll('[data-del]').forEach(b => (b.onclick = () => nav.unsave(b.dataset.del)));
   root.querySelectorAll('[data-cx]').forEach(b => (b.onclick = () => nav.openComplexAt(b.dataset.cx, +b.dataset.s)));
 }
 
-export function renderInfo(root, { p, canSave }, nav) {
+export function renderInfo(root, { p, home, canSave }, nav) {
   const fs = p.mode ? F[p.mode] : [];
   root.innerHTML = `<section class="screen">${perch('<h1>내 정보</h1><p>넣은 숫자는 이 휴대폰에만 저장돼요.</p>', 'note')}
     <div class="card"><h3>내 숫자</h3>${p.mode && p.income != null ? fs.map(([k, l]) => `<div class="h-list-row h-row"><span>${l}</span><b>${wonw(p[k] || 0)}</b></div>`).join('') + (p.mode === 'buy' ? `<div class="h-list-row h-row"><span>생애 첫 집</span><b>${p.first ? '네' : '아니요'}</b></div>` : '') : '<p class="note">아직 넣은 숫자가 없어요.</p>'}
       <button class="h-btn" data-start style="margin-top:14px">${p.income != null ? '숫자 고치기' : '숫자 넣기'}</button></div>
+    ${p.mode === 'buy' && !home ? '' : homeCard(home, p)}
     <div class="card"><h3>계산기</h3><div class="h-grid2">${[['plan', '살 수 있는 집값', '조건을 바꿔 보기'], ['loan', '대출 계산기', '한 달에 얼마 갚나'], ['compare', '전세 vs 매매', '어느 쪽이 나을까'], ['move', '갈아타기', '팔고 사면 얼마 남나']].map(([k, a, b]) => `<button class="h-tile" data-tool="${k}"><strong>${a}</strong><small>${b}</small></button>`).join('')}</div></div>
     <div class="card"><h3>기록 옮기기</h3><p class="note">새 휴대폰으로 바꾸거나 기록을 지키고 싶을 때 써요. 보고서 사진은 들어가지 않아요. 사파리는 오래 안 쓰면 기록을 지울 수 있으니 홈 화면에 추가해 쓰거나 가끔 백업해 두세요.</p>
       <div class="h-split"><button class="h-btn sub" data-exp>백업 만들기</button><button class="h-btn sub" data-imp>백업 불러오기</button></div><input type="file" accept=".json,application/json" data-file hidden></div>
     <button class="road-entry thin" data-fb><strong>의견 보내기</strong><small>불편한 점이나 바라는 점을 알려 주세요</small><svg><use href="#i-chevron"/></svg></button>
     <button class="road-entry thin" data-tuto><strong>사용법 다시 보기</strong><small>내집이가 1분 안에 알려 드릴게요</small><svg><use href="#i-chevron"/></svg></button>
-    <div class="card"><h3>모두 지우기</h3><p class="note">${canSave ? '숫자, 담은 집, 보고서와 사진을 지우고 처음부터 시작해요.' : '이 브라우저에서는 저장이 안 돼요. 닫으면 숫자가 사라져요.'}</p><button class="h-btn danger" data-reset>모든 기록 지우기</button></div>
+    <div class="card"><h3>모두 지우기</h3><p class="note">${canSave ? '숫자, 내 집, 담은 집, 보고서와 사진을 지우고 처음부터 시작해요.' : '이 브라우저에서는 저장이 안 돼요. 닫으면 숫자가 사라져요.'}</p><button class="h-btn danger" data-reset>모든 기록 지우기</button></div>
     <p class="source">헬로! 내집마련 ${VERSION} · ${RULES_AS_OF.replaceAll('-', '.')}에 확인한 대출·세금 규칙 · 시세 출처: 국토교통부 아파트매매 실거래가. 지도 경계: 통계청 SGIS, 국가공간정보포털. 가입이 없고, 넣은 숫자와 사진은 서버로 보내지 않아요. 의견 보내기에 직접 적은 글만 전달돼요. 계산은 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
-  root.querySelector('[data-start]').onclick = () => nav.start();
+  root.querySelector('[data-start]').onclick = () => nav.start(); bindHome(root, nav);
   const file = root.querySelector('[data-file]'); root.querySelector('[data-exp]').onclick = () => nav.exportData(); root.querySelector('[data-imp]').onclick = () => file.click();
   file.onchange = async () => { const f = file.files[0]; if (f) nav.importData(await f.text()); file.value = ''; };
   root.querySelectorAll('[data-tool]').forEach(b => (b.onclick = () => nav.openTools(b.dataset.tool)));

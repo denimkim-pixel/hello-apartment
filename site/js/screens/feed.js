@@ -3,13 +3,16 @@ import { COMPLEXES, REGIONS, tileByKey, filled, AS_OF } from '../data/homes.js';
 import { metrics } from './explore.js';
 import { loadMap, loadDong } from '../realmap.js';
 import { mascot } from '../mascot.js';
+import { homeList } from './homecmp.js';
 import { won, wonw, esc } from '../format.js';
 
 const N = 24, THEMES = ['forest', 'cream', 'sage', 'clay', 'ink'];
 export const MODES = [['in', '예산 안'], ['news', '뉴스'], ['near', '조금 위'], ['new', '새 아파트'], ['hot', '거래 많은'], ['all', '모두']];
 const POSE = { 집값: 'look', 전세: 'worry', 전월세: 'worry', 세금: 'note', 대출: 'money', 청약: 'key', 공급: 'happy' }; // 소식 종류에 맞는 내집이
 const KEEP = 45; // 이보다 오래된 소식은 피드에서 빼요(일)
-const NEWS = await fetch(new URL('../data/news.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).then(d => (d ? d.items.filter(x => /^https?:/.test(x.url) && Date.now() - Date.parse(x.d) < KEEP * 864e5).sort((a, b) => b.d.localeCompare(a.d)) : [])).catch(() => []);
+const RAW = await fetch(new URL('../data/news.json', import.meta.url)).then(r => (r.ok ? r.json() : null)).catch(() => null);
+const WEEK = RAW?.week && Date.now() - Date.parse(RAW.week.asOf) < 21 * 864e5 ? RAW.week : null; // 구별 주간 변동은 3주가 지나면 쓰지 않아요
+const NEWS = (RAW ? RAW.items.filter(x => /^https?:/.test(x.url) && Date.now() - Date.parse(x.d) < KEEP * 864e5).sort((a, b) => b.d.localeCompare(a.d)) : []);
 const day = d => { const n = Math.floor((Date.now() + 9 * 36e5) / 864e5) - Date.parse(d) / 864e5; return n <= 0 ? '오늘' : n === 1 ? '어제' : n < 7 ? `${n}일 전` : `${+d.slice(5, 7)}월 ${+d.slice(8)}일`; };
 const P = v => `${Math.abs(Math.round(v * 100))}%`;
 let F = null; // 지금 넘기고 있는 묶음 { key, cards, at, score, tries }
@@ -35,9 +38,31 @@ function pool({ mode, size, region, budget }) {
     return mode === 'in' ? p <= budget && p >= budget * .5 : mode === 'near' ? p > budget && p <= budget * 1.2 : mode === 'new' ? 2026 - c.year <= 10 : mode === 'hot' ? c.t3 >= 60 : true; });
 }
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/** 이 소식이 내 집·담은 집과 얼마나 가까운지. [점수, 이유] */
+function near(x, hs) {
+  let best = [0, ''], me = hs.some(h => h.mine);
+  const put = (n, t) => { if (n > best[0]) best = [n, t]; };
+  for (const a of x.at || []) {
+    if (a === 'own') { if (me) put(3, '집이 있다면'); continue; }
+    for (const h of hs) if (h.c.gu === a) put(h.mine ? 6 : 5, `${h.mine ? '내 집' : '담은 집'} 동네`); else if (h.c.gu.split(':')[0] === a) put(h.mine ? 2 : 1, `${h.mine ? '내 집' : '담은 집'}이 있는 ${REGIONS[a].label}`);
+  }
+  return best;
+}
+/** 내 집·담은 집이 있는 동네마다 소식 한 장 */
+function local(hs) {
+  const g = {}; hs.forEach(h => (g[h.c.gu] ??= []).push(h));
+  return Object.values(g).slice(0, 5).map(l => { const h = l[0], c = h.c, r = c.gu.split(':')[0], w = WEEK?.v[c.gu], gu = r === 'seoul' && !c.guName.endsWith('구') ? c.guName + '구' : c.guName, nm = w?.l || gu;
+    const q = `${r === 'seoul' ? '' : REGIONS[r].label + ' '}${gu} ${(c.dong || '').split(' ')[0]} 아파트`.replace(/\s+/g, ' ').trim();
+    const who = l.slice(0, 2).map(x => `${x.mine ? '내 집 ' : ''}${x.c.name} ${x.size}㎡는 요즘 ${wonw(x.price)}`).join(', ');
+    return { t: 'near', id: `l:${c.gu}:${w ? WEEK.asOf : AS_OF}`, tag: h.mine ? '내 집 동네' : '담은 집 동네', sub: w ? `${+WEEK.asOf.slice(5, 7)}월 ${+WEEK.asOf.slice(8)}일 기준` : gu, w, pose: h.mine ? 'home3' : 'look',
+      big: w ? `${w.v > 0 ? '+' : w.v < 0 ? '−' : ''}${Math.abs(w.v).toFixed(2)}%` : won(h.price), title: w ? `${nm} 아파트값이 이번 주 ${w.v > 0 ? '올랐어요' : w.v < 0 ? '내렸어요' : '그대로예요'}`.replace('이번 주', '한 주 사이') : `${c.name}, ${hook(c, h.size)}`,
+      text: w ? `${who}에 거래돼요. 변동률은 ${WEEK.by} 조사예요.` : `${gu} ${h.mine ? '내 집' : '담은 집'}의 최근 12개월 실거래 중간값이에요.`, q }; });
+}
 function build(o, seen) {
-  const news = [...NEWS.filter(x => !seen.includes('n:' + x.id)), ...NEWS.filter(x => seen.includes('n:' + x.id))].map(x => ({ t: 'news', x }));
-  if (o.mode === 'news') { const v = NEWS.map(x => ({ t: 'news', x })); return [...v, { t: 'end', n: 0, k: v.length }]; }
+  const hs = homeList(o.home, o.saved || []), loc = local(hs), rel = NEWS.map(x => { const [n, why] = near(x, hs); return { t: 'news', x, n, why }; }).sort((a, b) => b.n - a.n || b.x.d.localeCompare(a.x.d));
+  const idOf = x => (x.t === 'near' ? x.id : 'n:' + x.x.id);
+  const mix = [...loc, ...rel], news = [...mix.filter(x => !seen.includes(idOf(x))), ...mix.filter(x => seen.includes(idOf(x)))];
+  if (o.mode === 'news') return [...mix, { t: 'end', n: 0, k: mix.length, hs: hs.length }];
   const all = pool(o), fresh = all.filter(c => !seen.includes(c.id)), src = shuffle((fresh.length >= 8 ? fresh : all).slice()), out = []; let last = '', n = 0;
   while (src.length && n < N) { let i = src.findIndex(c => c.gu !== last); if (i < 0) i = 0; const c = src.splice(i, 1)[0]; last = c.gu; n++;
     out.push({ t: n % 6 === 4 ? 'quiz' : 'cx', c }); }
@@ -58,16 +83,18 @@ function count(el, v) { if (matchMedia('(prefers-reduced-motion: reduce)').match
 function mark(b, isSaved) { b.querySelectorAll('[data-save]').forEach(q => { const on = isSaved(q.dataset.save); q.classList.toggle('on', on); q.setAttribute('aria-pressed', on); q.lastElementChild.textContent = on ? '담음' : '담기'; }); }
 export function renderFeed(root, o, nav) {
   const key = [o.mode, o.size, o.region, Math.round(o.budget / 1e6)].join('|'), S = o.size;
-  if (!F || F.key !== key || F.renew) F = { key, cards: build(o, o.seen), at: 0, score: 0, tries: 0 };
+  const sig = `${o.home ? o.home.cid + o.home.size : ''}|${o.mode === 'news' ? (o.saved || []).map(x => x.id).join() : ''}`;
+  if (!F || F.key !== key || F.renew || (F.sig !== sig && !root.querySelector('.feed'))) F = { key, sig, cards: build(o, o.seen), at: 0, score: 0, tries: 0 };
   const box0 = root.querySelector('.feed');
   if (box0 && box0.dataset.key === key && box0._f === F) { mark(box0, o.isSaved); return; } // 담기만 바뀐 경우
   const verdict = c => { if (!o.done) return '<button class="fd-v" data-num>내 돈으로 살 수 있을까? 숫자 넣기</button>'; const g = o.gap(c.price[S], S); return `<span class="fd-v ${g >= 0 ? 'ok' : ''}">${g >= 0 ? `사고 ${wonw(g)} 남아요` : `${wonw(-g)} 모자라요`}</span>`; };
   const rail = c => `<div class="fd-rail"><button data-save="${c.id}" aria-label="담기">${ic('heart')}<span>담기</span></button><button data-go="${c.id}" aria-label="자세히">${ic('chart')}<span>자세히</span></button><button data-gu="${esc(c.gu)}" aria-label="동네 지도">${ic('map')}<span>동네</span></button></div>`;
   const place = c => `${REGIONS[c.gu.split(':')[0]].label} ${c.guName}${c.dong ? ' ' + c.dong : ''}`;
   const html = (x, i) => {
-    if (x.t === 'end') return x.k && !x.n ? `<div class="fd-end">${mascot('note', 170)}<h2>소식을 다 봤어요</h2><p>${NEWS[0] ? `가장 새 소식은 ${day(NEWS[0].d)} 거예요.` : ''}</p><button class="h-btn" data-homes>집 보러 가기</button></div>` : x.n ? `<div class="fd-end">${mascot('happy', 170)}<h2>${x.n}곳${x.k ? `과 소식 ${x.k}개를` : '을'} 봤어요</h2><p>${F.tries ? `시세 맞히기 ${F.tries}문제 중 ${F.score}개 맞혔어요. ` : ''}담은 집은 ${o.savedN()}곳이에요.</p><button class="h-btn" data-more>새로운 집 더 보기</button><button class="h-btn sub" data-saved>담은 집 비교하기</button></div>`
+    if (x.t === 'end') return x.k && !x.n ? `<div class="fd-end">${mascot('note', 170)}<h2>소식을 다 봤어요</h2><p>${NEWS[0] ? `가장 새 소식은 ${day(NEWS[0].d)} 거예요.` : ''}${x.hs ? '' : ' 내 집을 등록하거나 집을 담으면 그 동네 소식을 먼저 보여 드려요.'}</p><button class="h-btn" data-homes>집 보러 가기</button>${o.home ? '' : '<button class="h-btn sub" data-myhome>내 집 등록하기</button>'}</div>` : x.n ? `<div class="fd-end">${mascot('happy', 170)}<h2>${x.n}곳${x.k ? `과 소식 ${x.k}개를` : '을'} 봤어요</h2><p>${F.tries ? `시세 맞히기 ${F.tries}문제 중 ${F.score}개 맞혔어요. ` : ''}담은 집은 ${o.savedN()}곳이에요.</p><button class="h-btn" data-more>새로운 집 더 보기</button><button class="h-btn sub" data-saved>담은 집 비교하기</button></div>`
       : `<div class="fd-end">${mascot('empty', 170)}<h2>보여 줄 집이 없어요</h2><p>위에서 다른 조건이나 지역을 골라 주세요.</p></div>`;
-    if (x.t === 'news') { const w = x.x; return `<div class="fd-news"><p class="fd-tag"><b>${esc(w.tag)}</b>${day(w.d)}</p><div class="fd-face">${mascot(POSE[w.tag] || 'hello', 220)}</div><p class="fd-big">${esc(w.big)}</p><h2>${esc(w.title)}</h2><p class="fd-txt">${esc(w.text)}</p><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.src)}에서 원문 보기 ${ic('chevron')}</a></div>`; }
+    if (x.t === 'near') return `<div class="fd-news"><p class="fd-tag"><b>${x.tag}</b>${esc(x.sub)}</p><div class="fd-face">${mascot(x.pose, 220)}</div><p class="fd-big">${esc(x.big)}</p><h2>${esc(x.title)}</h2><p class="fd-txt">${esc(x.text)}</p><div class="fd-links"><a href="https://search.naver.com/search.naver?where=news&sort=1&query=${encodeURIComponent(x.q)}" target="_blank" rel="noopener">네이버에서 동네 뉴스 찾기 ${ic('chevron')}</a>${x.w ? `<a class="min" href="${esc(x.w.url)}" target="_blank" rel="noopener">출처 ${esc(x.w.src)}</a>` : ''}</div></div>`;
+    if (x.t === 'news') { const w = x.x; return `<div class="fd-news"><p class="fd-tag"><b>${esc(w.tag)}</b>${day(w.d)}${x.why ? `<em>${esc(x.why)}</em>` : ''}</p><div class="fd-face">${mascot(POSE[w.tag] || 'hello', 220)}</div><p class="fd-big">${esc(w.big)}</p><h2>${esc(w.title)}</h2><p class="fd-txt">${esc(w.text)}</p><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.src)}에서 원문 보기 ${ic('chevron')}</a></div>`; }
     const c = x.c, p = c.price[S], quiz = x.t === 'quiz' && !x.ans;
     return `<div class="fd-art">${x.art || ''}</div><div class="fd-body">${x.t === 'quiz' && x.ans ? mascot(x.ans === p ? 'happy' : 'worry', 96) : ''}<p class="fd-hook">${quiz ? '이 집, 요즘 얼마에 거래될까요?' : esc(x.t === 'quiz' ? (x.ans === p ? '정답이에요!' : `아쉬워요. ${won(p)}이에요`) : hook(c, S))}</p>
       ${quiz ? '' : chart(c, S)}
@@ -84,7 +111,7 @@ export function renderFeed(root, o, nav) {
     if (x.c && !x.art) mapArt(x.c).then(a => { x.art = a; const q = el.querySelector('.fd-art'); if (q) q.innerHTML = a; }); };
   const redraw = i => { delete arts[i].dataset.on; fill(i); };
   const show = i => { F.at = i; [i - 1, i, i + 1, i + 2].forEach(fill); arts.forEach((a, k) => { a.classList.toggle('live', k === i); if (Math.abs(k - i) > 4 && a.dataset.on) { delete a.dataset.on; a.innerHTML = ''; } });
-    const x = F.cards[i], b = arts[i].querySelector('[data-price]'); if (b) count(b, +b.dataset.price); if (x.t === 'end') redraw(i); else o.onSeen(x.t === 'news' ? 'n:' + x.x.id : x.c.id);
+    const x = F.cards[i], b = arts[i].querySelector('[data-price]'); if (b) count(b, +b.dataset.price); if (x.t === 'end') redraw(i); else o.onSeen(x.t === 'near' ? x.id : x.t === 'news' ? 'n:' + x.x.id : x.c.id);
     box.querySelector('.fd-bar i').style.width = `${(i + 1) / arts.length * 100}%`; };
   function step(d) { arts[Math.min(arts.length - 1, Math.max(0, F.at + d))].scrollIntoView({ behavior: 'smooth' }); }
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && box.isConnected) { const i = +e.target.dataset.i; if (!arts[i].classList.contains('live')) show(i); } }), { root: sc, threshold: .6 });
@@ -92,7 +119,7 @@ export function renderFeed(root, o, nav) {
   const save = (id, pop) => { const had = o.isSaved(id); if (pop && had) return; nav.toggleCart(id); try { navigator.vibrate?.(12); } catch { /* 없음 */ } };
   let tap = 0, tx = 0, ty = 0;
   sc.onclick = e => { const b = e.target.closest('button');
-    if (b) { const d = b.dataset; if (d.save) save(d.save); else if (d.go) nav.openFromFeed(d.go); else if (d.gu) nav.openGu(d.gu); else if ('num' in d) nav.start(); else if ('more' in d) { F = null; box._f = null; renderFeed(root, { ...o, seen: o.seenNow() }, nav); } else if ('saved' in d) nav.openCart(); else if ('homes' in d) nav.setFeed({ mode: 'in' });
+    if (b) { const d = b.dataset; if (d.save) save(d.save); else if (d.go) nav.openFromFeed(d.go); else if (d.gu) nav.openGu(d.gu); else if ('num' in d) nav.start(); else if ('more' in d) { F = null; box._f = null; renderFeed(root, { ...o, seen: o.seenNow() }, nav); } else if ('saved' in d) nav.openCart(); else if ('homes' in d) nav.setFeed({ mode: 'in' }); else if ('myhome' in d) nav.openHome();
       else if (d.ans) { const i = +b.closest('.fd').dataset.i, x = F.cards[i]; x.ans = +d.ans; F.tries++; if (x.ans === x.c.price[S]) F.score++; redraw(i); arts[i].classList.remove('live'); void arts[i].offsetWidth; arts[i].classList.add('live'); }
       return; }
     const now = Date.now(), a = e.target.closest('.fd'), x = a && F.cards[+a.dataset.i];

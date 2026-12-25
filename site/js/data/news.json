@@ -1,13 +1,47 @@
 {
-  "updated": "2026-12-25",
-  "items": [
-    { "id": "261225-sub", "d": "2026-12-25", "tag": "청약", "big": "1,698가구", "title": "올해 마지막 주, 수도권 청약이 열려요", "text": "인천 검단과 영종, 수원 당수지구 등 5곳이에요. 청약할 곳은 청약홈에서 자격과 날짜를 먼저 확인하세요.", "src": "한스경제", "url": "http://www.hansbiz.co.kr/news/articleView.html?idxno=898087" },
-    { "id": "261224-seoul", "d": "2026-12-24", "tag": "집값", "big": "−0.11%", "title": "서울 아파트값이 4주째 내렸어요", "text": "송파가 0.73%로 가장 많이 내렸고, 도봉과 성북은 올랐어요. 같은 서울이어도 동네마다 방향이 달라요.", "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580" },
-    { "id": "261224-jeonse", "d": "2026-12-24", "tag": "전세", "big": "98주", "title": "서울 전셋값은 98주 연속 올랐어요", "text": "다만 이번 주는 0.03%로 오름폭이 줄었어요. 올해 전셋값은 집값보다 더 많이 올랐어요.", "src": "뉴데일리", "url": "https://biz.newdaily.co.kr/site/data/html/2026/12/24/2026122450245.html" },
-    { "id": "261223-wolse", "d": "2026-12-23", "tag": "전월세", "big": "4,582건", "title": "전세가 월세로 바뀐 재계약이에요", "text": "올해 1~11월 서울 아파트에서 나온 숫자예요. 열에 일곱은 보증금을 그대로 두고 월세만 얹었어요. 재계약을 앞뒀다면 월세까지 넣어 예산을 짜 보세요.", "src": "머니투데이방송", "url": "https://news.mtn.co.kr/article/2026122316474291180" },
-    { "id": "261222-tax", "d": "2026-12-22", "tag": "세금", "big": "2028년", "title": "오래 산 집일수록 양도세를 덜 내게 바뀌어요", "text": "1주택 공제에서 보유 기간의 비중이 줄고 거주 기간의 비중이 커져요. 2029년부터는 실제로 산 기간만 쳐 줘요. 집을 언제 팔지 정할 때 중요해요.", "src": "알파경제", "url": "https://www.alphabiz.co.kr/news/articleView.html?idxno=204700" },
-    { "id": "261220-loan", "d": "2026-12-20", "tag": "대출", "big": "2027년", "title": "내년에도 대출 조이기는 이어져요", "text": "금융당국은 규제를 풀 계획이 없다고 했어요. 은행마다 한도가 일찍 찰 수 있으니 잔금 날이 정해졌다면 두 곳 이상 물어보세요.", "src": "재경일보", "url": "https://news.jkn.co.kr/post/1179748" },
-    { "id": "261207-youth", "d": "2026-12-07", "tag": "대출", "big": "내년 1월", "title": "청년미래보금자리론이 나올 예정이에요", "text": "청년을 위한 새 정책대출이에요. 내년 1월 출시가 목표라 조건과 날짜가 바뀔 수 있어요. 나오면 대상부터 확인하세요.", "src": "부동산114", "url": "https://r114.com/trends/tips/42f4a6fa-284b-8002-8ee7-fe1cac19975d" },
-    { "id": "261126-public", "d": "2026-11-26", "tag": "공급", "big": "5.6만호", "title": "내년 수도권 공공주택 입주자를 모집해요", "text": "사는 집(공공분양) 3.5만호, 빌리는 집(공공임대) 2.1만호예요. 경기도가 가장 많아요. 청약통장이 있다면 눈여겨볼 소식이에요.", "src": "세계일보", "url": "https://www.segye.com/newsView/20261126516962" }
-  ]
+ "updated": "2026-12-25",
+ "items": [
+  {"id": "261225-sub", "d": "2026-12-25", "tag": "청약", "big": "1,698가구", "title": "올해 마지막 주, 수도권 청약이 열려요", "text": "인천 검단과 영종, 수원 당수지구 등 5곳이에요. 청약할 곳은 청약홈에서 자격과 날짜를 먼저 확인하세요.", "src": "한스경제", "url": "http://www.hansbiz.co.kr/news/articleView.html?idxno=898087", "at": ["incheon:검단", "incheon:영종", "gyeonggi:수원"]},
+  {"id": "261224-down", "d": "2026-12-24", "tag": "집값", "big": "12곳", "title": "서울에서 집값이 내린 구가 늘었어요", "text": "지난주 10곳에서 12곳이 됐어요. 영등포와 양천이 이번 주 새로 내렸어요.", "src": "파이낸셜뉴스", "url": "https://www.fnnews.com/news/202612241044553439", "at": ["seoul", "seoul:영등포", "seoul:양천"]},
+  {"id": "261224-gi", "d": "2026-12-24", "tag": "집값", "big": "+0.08%", "title": "경기는 올랐고 인천은 조금 내렸어요", "text": "경기에서는 군포, 화성 동탄, 구리가 많이 올랐어요. 인천은 0.01% 내렸지만 검단과 연수는 올랐어요.", "src": "포인트데일리", "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=331364", "at": ["gyeonggi", "incheon", "gyeonggi:군포", "gyeonggi:화성", "gyeonggi:구리", "incheon:검단", "incheon:연수", "incheon:송도"]},
+  {"id": "261224-seoul", "d": "2026-12-24", "tag": "집값", "big": "−0.11%", "title": "서울 아파트값이 4주째 내렸어요", "text": "송파가 0.73%로 가장 많이 내렸고, 도봉과 성북은 올랐어요. 같은 서울이어도 동네마다 방향이 달라요.", "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580", "at": ["seoul", "seoul:송파", "seoul:도봉", "seoul:성북"]},
+  {"id": "261224-jeonse", "d": "2026-12-24", "tag": "전세", "big": "98주", "title": "서울 전셋값은 98주 연속 올랐어요", "text": "다만 이번 주는 0.03%로 오름폭이 줄었어요. 올해 전셋값은 집값보다 더 많이 올랐어요.", "src": "뉴데일리", "url": "https://biz.newdaily.co.kr/site/data/html/2026/12/24/2026122450245.html", "at": ["seoul"]},
+  {"id": "261223-wolse", "d": "2026-12-23", "tag": "전월세", "big": "4,582건", "title": "전세가 월세로 바뀐 재계약이에요", "text": "올해 1~11월 서울 아파트에서 나온 숫자예요. 열에 일곱은 보증금을 그대로 두고 월세만 얹었어요. 재계약을 앞뒀다면 월세까지 넣어 예산을 짜 보세요.", "src": "머니투데이방송", "url": "https://news.mtn.co.kr/article/2026122316474291180", "at": ["seoul"]},
+  {"id": "261222-tax", "d": "2026-12-22", "tag": "세금", "big": "2028년", "title": "오래 산 집일수록 양도세를 덜 내게 바뀌어요", "text": "1주택 공제에서 보유 기간의 비중이 줄고 거주 기간의 비중이 커져요. 2029년부터는 실제로 산 기간만 쳐 줘요. 집을 언제 팔지 정할 때 중요해요.", "src": "알파경제", "url": "https://www.alphabiz.co.kr/news/articleView.html?idxno=204700", "at": ["own"]},
+  {"id": "261220-loan", "d": "2026-12-20", "tag": "대출", "big": "2027년", "title": "내년에도 대출 조이기는 이어져요", "text": "금융당국은 규제를 풀 계획이 없다고 했어요. 은행마다 한도가 일찍 찰 수 있으니 잔금 날이 정해졌다면 두 곳 이상 물어보세요.", "src": "재경일보", "url": "https://news.jkn.co.kr/post/1179748", "at": []},
+  {"id": "261207-youth", "d": "2026-12-07", "tag": "대출", "big": "내년 1월", "title": "청년미래보금자리론이 나올 예정이에요", "text": "청년을 위한 새 정책대출이에요. 내년 1월 출시가 목표라 조건과 날짜가 바뀔 수 있어요. 나오면 대상부터 확인하세요.", "src": "부동산114", "url": "https://r114.com/trends/tips/42f4a6fa-284b-8002-8ee7-fe1cac19975d", "at": []},
+  {"id": "261126-public", "d": "2026-11-26", "tag": "공급", "big": "5.6만호", "title": "내년 수도권 공공주택 입주자를 모집해요", "text": "사는 집(공공분양) 3.5만호, 빌리는 집(공공임대) 2.1만호예요. 경기도가 가장 많아요. 청약통장이 있다면 눈여겨볼 소식이에요.", "src": "세계일보", "url": "https://www.segye.com/newsView/20261126516962", "at": ["gyeonggi", "incheon", "seoul"]}
+ ],
+ "week": {"asOf": "2026-12-21", "by": "한국부동산원", "v": {
+  "seoul:송파": {"v": -0.73, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:강남": {"v": -0.46, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:서초": {"v": -0.31, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:강동": {"v": -0.15, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:동작": {"v": -0.14, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:성동": {"v": -0.1, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:용산": {"v": -0.09, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:광진": {"v": -0.07, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:영등포": {"v": -0.04, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:양천": {"v": -0.01, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:도봉": {"v": 0.12, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:성북": {"v": 0.07, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:강북": {"v": 0.06, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:동대문": {"v": 0.06, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:노원": {"v": 0.06, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"},
+  "seoul:마포": {"v": -0.05, "src": "매일일보", "url": "https://www.m-i.kr/news/articleView.html?idxno=2035281"},
+  "seoul:관악": {"v": 0, "src": "매일일보", "url": "https://www.m-i.kr/news/articleView.html?idxno=2035281"},
+  "seoul:금천": {"v": 0.05, "src": "매일일보", "url": "https://www.m-i.kr/news/articleView.html?idxno=2035281"},
+  "seoul:구로": {"v": 0.05, "src": "매일일보", "url": "https://www.m-i.kr/news/articleView.html?idxno=2035281"},
+  "seoul:중랑": {"v": 0.05, "src": "매일일보", "url": "https://www.m-i.kr/news/articleView.html?idxno=2035281"},
+  "seoul:중구": {"v": -0.01, "src": "아시아경제", "url": "https://view.asiae.co.kr/article/2026122414264886792"},
+  "incheon:검단": {"v": 0.09, "src": "포인트데일리", "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=331364"},
+  "incheon:연수": {"v": 0.02, "src": "포인트데일리", "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=331364"},
+  "incheon:송도": {"v": 0.02, "src": "포인트데일리", "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=331364", "l": "송도가 있는 연수구"},
+  "incheon:제물포": {"v": -0.11, "src": "포인트데일리", "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=331364"},
+  "incheon:영종": {"v": -0.06, "src": "포인트데일리", "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=331364"},
+  "incheon:미추홀": {"v": -0.05, "src": "포인트데일리", "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=331364"},
+  "gyeonggi:군포": {"v": 0.36, "src": "포인트데일리", "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=331364"},
+  "gyeonggi:구리": {"v": 0.26, "src": "포인트데일리", "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=331364"},
+  "gyeonggi:남양주": {"v": 0.24, "src": "헤럴드경제", "url": "https://biz.heraldcorp.com/article/10979580"}
+ }}
 }
