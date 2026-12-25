@@ -1,7 +1,7 @@
 // ✅ 준비 점검 — 결정하기 전에 미리 정해 둔 기준을 확인하고, 임장 노트를 쌓아요
 import { toGoal, temperature, judge, areaKey } from '../calc/ready.js';
 import { atLevel } from '../calc/road.js';
-import { say } from '../mascot.js';
+import { growth } from '../mascot.js';
 import { won, esc } from '../format.js';
 
 export const READY_DEFAULT = { checks: {}, maxPay: 2500000, pins: [], notes: [] };
@@ -30,7 +30,7 @@ export async function renderReady(root, { ME, v, road, st, reports = [] }, nav) 
 
   root.innerHTML = `<section class="screen ready">
     <button class="h-back" data-act="home"><svg><use href="#i-back"/></svg>홈</button>
-    <div class="page-head"><h1>준비 점검</h1></div>${say(n === items.length ? 'key' : 'note', n === items.length ? '정해 둔 기준을 모두 채웠어요. 진지하게 검토할 때예요.' : `${items.length}개 중 ${n}개 준비됐어요. 다음은 "${esc(next[1])}"`)}
+    <div class="page-head"><h1>준비 점검</h1></div>${growth(n, items.length)}<p class="mc-next">${n === items.length ? '정해 둔 기준을 모두 채웠어요. 진지하게 검토할 때예요.' : `${items.length}개 중 ${n}개 준비됐어요. 다음은 "${esc(next[1])}"`}</p>
 
     <div class="card rdy">${items.map(([k, t, s]) => {
       const auto = ['money', 'pay', 'know'].includes(k), on = j[k];

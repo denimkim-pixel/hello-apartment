@@ -155,7 +155,7 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
       <div class="cx-price"><b>${won(p)}</b><em>${f === 'in' ? `${won(-diff)} 남음` : `${won(diff)} 넘음`}</em></div>
       <button class="add ${has ? 'on' : ''}" data-add="${c.id}" aria-label="장바구니">${has ? '✓' : '🛒'}</button>
     </div>`;
-  }).join('') || say('empty', '조건에 맞는 단지가 없어요. 필터를 줄여 볼까요?');
+  }).join('') || say('empty', '조건에 맞는 단지가 없어요. 필터를 줄여 주면 다시 찾아볼게요!');
   const more = list.length > shown ? `<button class="ghost more" data-more>${Math.min(60, list.length - shown)}곳 더 보기 · 남은 ${(list.length - shown).toLocaleString()}곳</button>` : '';
 
   root.innerHTML = `
@@ -226,7 +226,7 @@ export function renderComplex(root, { budget, size, complex: c, gap, inCart }, n
       <div class="hero ${gap >= 0 ? 'good' : 'bad'} compact">
         <p class="hero-k">이 집 사면</p><p class="hero-n sm">${verdict}</p>
         <p class="hero-s">시세 ${won(now)} (최근 실거래 중간값) · 내 돈·대출 조건 그대로 계산</p></div>
-      ${say(gap >= 0 ? 'happy' : 'worry', gap >= 0 ? '예산 안이에요! 직접 가 보고 보고서를 남겨 볼까요?' : '지금 조건으로는 모자라요. 비슷한 동네의 다른 단지도 살펴봐요.').replace('mc-say', 'mc-say mc-cx')}
+      ${say(gap >= 0 ? 'happy' : 'worry', gap >= 0 ? '예산 안이에요! 보러 간다면 제가 기록을 도와줄게요.' : '지금 조건으로는 모자라요. 비슷한 동네의 다른 단지도 찾아볼게요.').replace('mc-say', 'mc-say mc-cx')}
       <div class="card"><h3>10년 가격 흐름</h3>${bigChart(hist, budget)}</div>
       <div class="card"><h3>💪 가격 체력</h3>
         <div class="stats">

@@ -1,9 +1,9 @@
-// 🌱 첫 화면 — 시세 자료를 불러오는 동안 홈이가 인사해요. 누르면 바로 넘어가요.
+// 🌱 첫 화면 — 시세 자료를 불러오는 동안 내집이가 인사해요. 누르면 바로 넘어가요.
 import { mascot, mascotFace } from './mascot.js';
 const mk = document.querySelector('.brand-mark'); if (mk) { mk.innerHTML = mascotFace(40); mk.classList.add('mc-logo'); }
 const el = document.getElementById('splash'), t0 = Date.now();
 if (el) {
-  el.querySelector('.sp-m').innerHTML = mascot('hello', 190);
+  el.querySelector('.sp-m').innerHTML = mascot('hello', 230);
   let ready = false, tapped = false, gone = false;
   const hide = () => { if (gone || !ready) return; gone = true; el.classList.add('bye'); setTimeout(() => { el.remove(); document.dispatchEvent(new Event('splash-done')); }, 260); };
   const plan = () => { if (ready) setTimeout(hide, tapped ? 0 : Math.max(0, 1300 - (Date.now() - t0))); };

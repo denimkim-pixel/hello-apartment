@@ -76,7 +76,7 @@ export function renderReport(root, { st, reports, saved = [], size, parts }, nav
   if (st.mode === 'pick') {
     const row = c => `<div class="h-list-row cand" data-pick="${esc(c.id)}" role="button" tabindex="0"><div class="details"><strong>${esc(c.name)}</strong><small>${esc(labelOf(c))} · ${c.year}년</small></div><div class="price">${won(c.price[size] ?? c.price[59] ?? c.price[84])}</div></div>`;
     const mine = [...new Set(saved)].map(id => COMPLEXES.find(c => c.id === id)).filter(Boolean).slice(0, 8);
-    root.innerHTML = `<section class="screen rep">${back('보고서')}<div class="page-head"><h1>어디를 보셨어요?</h1><p>단지를 고르면 시세가 자동으로 들어가요.</p></div>${say('look', '어느 집을 보고 왔는지 알려 주세요!')}
+    root.innerHTML = `<section class="screen rep">${back('보고서')}<div class="page-head"><h1>어디를 보셨어요?</h1><p>단지를 고르면 시세가 자동으로 들어가요.</p></div>${say('look', '어느 집을 보고 왔어요? 시세는 제가 찾아 둘게요!')}
       <div class="card"><div class="h-field"><label for="rq">단지나 동네 이름</label><div class="h-ctl"><input id="rq" type="search" autocomplete="off" placeholder="예: 신도림 대림2" value="${esc(st.q)}"></div></div><div data-hits></div></div>
       ${mine.length ? `<div class="card" data-mine><h3>담아 둔 집</h3>${mine.map(row).join('')}</div>` : ''}</section>`;
     const q = root.querySelector('#rq'), hits = root.querySelector('[data-hits]');
@@ -146,7 +146,7 @@ export function renderReport(root, { st, reports, saved = [], size, parts }, nav
   root.innerHTML = `<section class="screen rep">${back('홈')}<div class="page-head"><h1>임장 보고서</h1><p>${reports.length ? `${reports.length}곳을 기록했어요. 나란히 놓고 비교해 보세요.` : '가 본 집을 남겨 두면 나중에 비교하기 쉬워요.'}</p></div>
     <button class="h-btn" data-new style="margin-bottom:14px"><svg><use href="#i-plus"/></svg>새 보고서 쓰기</button>
     ${reports.map(r => `<button class="st-pick rp-c" data-v="${r.id}"><b>${esc(r.name)}</b><small>${r.date.replaceAll('-', '.')} · ${r.size}㎡ · ${r.ask ? `호가 ${won(r.ask)}` : r.price ? `실거래 ${won(r.price)}` : '시세 없음'}${r.files ? ` · 사진·자료 ${r.files}개` : ''}</small>${dots(r)}<small>${headline(r)}${r.feel ? ` · ${FEEL.find(f => f[0] === r.feel)[1]}` : ''}</small></button>`).join('')}
-    ${reports.length ? '' : `<div class="card"><div class="mc-c">${mascot('note', 130)}</div><h3>이렇게 써요</h3><p class="rp-t">① 단지를 고르면 시세가 자동으로 들어가요<br>② 걸으면서 9가지를 좋음·보통·아쉬움으로 누르고 사진을 넣어요<br>③ 다 쓰면 글로 만들어 카톡으로 보낼 수 있어요</p></div>`}</section>`;
+    ${reports.length ? '' : `<div class="card"><div class="mc-c">${mascot('note', 170)}</div><h3>이렇게 써요</h3><p class="rp-t">① 단지를 고르면 시세가 자동으로 들어가요<br>② 걸으면서 9가지를 좋음·보통·아쉬움으로 누르고 사진을 넣어요<br>③ 다 쓰면 글로 만들어 카톡으로 보낼 수 있어요</p></div>`}</section>`;
   root.querySelector('[data-back]').onclick = () => nav.home();
   root.querySelector('[data-new]').onclick = () => nav.setRep({ mode: 'pick', q: '' });
   $('[data-v]').forEach(b => (b.onclick = () => nav.setRep({ mode: 'view', id: b.dataset.v })));

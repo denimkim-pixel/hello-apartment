@@ -15,10 +15,10 @@ import { EMPTY, renderStart, renderHome, renderSaved, renderInfo } from './scree
 const KEY = 'hello-naejip:public:v1', root = document.getElementById('app');
 setPhotoStore('hello-naejip-public-photos');
 const TUTO = [
-  { pose: 'hello', title: '안녕하세요, 홈이예요!', text: '집 살 때 뭐부터 해야 할지 막막하죠? 제가 하나씩 도와드릴게요.' },
+  { pose: 'hello', title: '안녕하세요, 내집이예요!', text: '저도 더 좋은 집으로 이사하고 싶은 소라게예요. 하나씩 같이 해 볼게요!' },
   { pose: 'happy', tab: 'home', title: '먼저 내 예산부터', text: '모은 돈과 소득을 넣으면 살 수 있는 집값과 한 달에 갚을 돈을 알려 드려요.' },
   { pose: 'look', tab: 'map', title: '지도에서 집 찾기', text: '초록색이 내 예산 안이에요. 마음에 드는 집은 담아 두고 비교해요.' },
-  { pose: 'note', tab: 'home', title: '가 보고 남기기', text: '집을 보러 가면 임장 보고서에 사진과 느낀 점을 남겨 보세요. 시세는 제가 채워 둘게요.' },
+  { pose: 'note', tab: 'home', title: '가 보고 남기기', text: '집을 보러 가면 임장 보고서에 사진과 느낀 점을 남겨 보세요. 시세는 제가 채워 둘게요. 하나씩 끝낼 때마다 제 집도 자라요.' },
   { pose: 'hello', tab: 'market', title: '시장도 쉬운 말로', text: '어려운 지표는 쉬운 말로 풀었어요. 자, 이제 시작해 볼까요?', go: '시작하기' },
 ];
 let store = {}; try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { store = {}; }
