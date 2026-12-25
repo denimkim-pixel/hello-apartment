@@ -1,7 +1,8 @@
-// 탐색: 서울 타일 지도 → 구별 단지 → 단지 상세. 모든 색은 "내 예산" 기준.
+// 탐색: 실제 경계 지도 → 구 안 동네 지도 → 구별 단지 → 단지 상세. 모든 색은 "내 예산" 기준.
 import { REGIONS, tileByKey, guComplexes, COMPLEXES, YEARS, IS_SAMPLE, AS_OF, filled } from '../data/homes.js';
 import { won, pct, esc } from '../format.js';
 import { say } from '../mascot.js';
+import { realMap } from '../realmap.js';
 import { EOK } from '../rules-2026.js';
 
 const fit = (price, budget) => (price == null ? 'none' : price <= budget ? 'in' : price <= budget * 1.1 ? 'near' : 'out');
@@ -41,16 +42,18 @@ function bindBudget(root, nav) {
   root.querySelectorAll('[data-size]').forEach(b => (b.onclick = () => nav.setSize(+b.dataset.size)));
 }
 
-// ── 1. 서울 지도 ──
+// 지도에 칠할 시·구 전체 (서울·경기·인천이 한 장에 이어져요)
+const areasFor = (key, budget) => Object.fromEntries(Object.values(REGIONS).flatMap(r => r.tiles).map(g => [g.key, { name: g.name, cls: fit(g[key], budget), val: g[key] == null ? '' : won(g[key]) }]));
+const median = a => { a.sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+const dongOf = c => (c.dong || '').split(' ')[0];
+let dongSel = null; // { gu, name } 지도에서 고른 동네
+
+// ── 1. 지도 ──
 export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
   const key = size === 59 ? 'p59' : 'p84';
   const R = REGIONS[region] || REGIONS.seoul;
   const counts = { in: 0, near: 0, out: 0 };
-  const tiles = R.tiles.map(g => {
-    const f = fit(g[key], budget); if (f !== 'none') counts[f]++;
-    return `<button class="tile ${f}" style="grid-column:${g.col + 1};grid-row:${g.row + 1}" data-gu="${g.key}">
-      <span>${g.name}</span><b>${g[key] == null ? '—' : won(g[key])}</b></button>`;
-  }).join('');
+  R.tiles.forEach(g => { const f = fit(g[key], budget); if (f !== 'none') counts[f]++; });
   const regionCx = COMPLEXES.filter(c => c.gu.startsWith(region + ':') && c.price[size] != null);
   const inCx = regionCx.filter(c => c.price[size] <= budget).length;
   const cheapest = regionCx.reduce((a, c) => (c.price[size] < a.price[size] ? c : a));
@@ -64,16 +67,17 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
     <section class="screen explore">
       <div class="page-head h-row"><div><h1>내집맵</h1><p>내 돈으로 갈 수 있는 ${R.label}</p></div><button class="circle-button cartb" data-cart aria-label="장바구니"><svg><use href="#i-cart"/></svg>${nav.cartN ? `<i>${nav.cartN}</i>` : ''}</button></div>
       <div class="seg rtabs">${Object.entries(REGIONS).map(([k, r]) => `<button class="${k === region ? 'on' : ''}" data-region="${k}">${r.label}</button>`).join('')}</div>
-      ${budgetBar(budget, size, nav)}
-      ${say(counts.in > 0 ? 'look' : 'worry', head)}
-      <div class="tilemap" style="grid-template-columns:repeat(${R.cols},minmax(0,1fr));grid-template-rows:repeat(${R.rows},1fr)">${tiles}${region === 'gyeonggi' ? '<button class="tile hole" style="grid-column:3 / span 2;grid-row:2" data-region="seoul">서울 →</button>' : ''}</div>
-      <button class="ghost allbtn" data-all>📋 ${R.label} 단지 전체 목록 · 정렬·필터로 찾기</button>
+      <div class="rm" data-map></div>
       <div class="legend"><span class="in">예산 안</span><span class="near">10% 이내 초과</span><span class="out">멀어요</span></div>
-      <p class="note center">${region === 'gyeonggi' ? '시' : '구'}를 누르면 단지가 나와요 · 숫자는 ${size}㎡ 단지 시세의 중간값</p>
+      ${say(counts.in > 0 ? 'look' : 'worry', head)}
+      ${budgetBar(budget, size, nav)}
+      <button class="ghost allbtn" data-all>📋 ${R.label} 단지 전체 목록 · 정렬·필터로 찾기</button>
+      <p class="note center">${region === 'gyeonggi' ? '시' : '구'}를 누르면 동네 지도와 단지가 나와요. 두 손가락이나 ＋로 키우면 숨은 이름도 보여요. 숫자는 ${size}㎡ 단지 시세의 중간값</p>
+      <p class="source">지도 경계: 통계청 SGIS(가공 vuski/admdongkor) · 국가공간정보포털</p>
       ${sampleBanner}
     </section>`;
   bindBudget(root, nav);
-  root.querySelectorAll('[data-gu]').forEach(b => (b.onclick = () => nav.openGu(b.dataset.gu)));
+  realMap(root.querySelector('[data-map]'), { areas: areasFor(key, budget), focus: region, onArea: k => nav.openGu(k) });
   root.querySelectorAll('[data-region]').forEach(b => (b.onclick = () => nav.setRegion(b.dataset.region)));
   root.querySelector('[data-all]').onclick = () => nav.openGu(`${region}:*`);
   root.querySelector('[data-cart]').onclick = () => nav.openCart();
@@ -135,11 +139,14 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
   const all = gname === '*';
   const R = REGIONS[region] || REGIONS.seoul;
   let list = (all ? COMPLEXES.filter(c => c.gu.startsWith(region + ':')) : guComplexes(gu)).filter(c => c.price[size] != null);
+  if (dongSel && dongSel.gu !== gu) dongSel = null;
+  const inGu = list, dn = dongSel?.name;
+  if (dn) list = list.filter(c => dongOf(c) === dn);
   const total = list.length;
   FILTERS.forEach(([k, , fn]) => { if (filters[k]) list = list.filter(c => fn(c, size, budget)); });
   const cmp = (SORTS.find(x => x[0] === sort) || SORTS[0])[2];
   list.sort((a, b) => cmp(a, b, size) || a.price[size] - b.price[size]);
-  const key = [gu, size, sort, JSON.stringify(filters), budget].join('|');
+  const key = [gu, dn, size, sort, JSON.stringify(filters), budget].join('|');
   if (key !== shownKey) { shownKey = key; shown = 60; }
   const note = SORT_NOTE[sort];
 
@@ -161,8 +168,10 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
   root.innerHTML = `
     <section class="screen explore">
       <p class="crumb"><button class="link" data-act="map">← ${R.label} 지도</button></p>
-      <h2>${all ? `${R.label} 전체` : esc(gname)} · ${size}㎡ <span class="count">${list.length.toLocaleString()}/${total.toLocaleString()}</span></h2>
+      <h2>${all ? `${R.label} 전체` : esc(gname)}${dn ? ' ' + esc(dn) : ''} · ${size}㎡ <span class="count">${list.length.toLocaleString()}/${total.toLocaleString()}</span></h2>
       ${budgetBar(budget, size, nav, true)}
+      ${all ? '' : `<div class="rm sm" data-map></div>
+      ${dn ? `<button class="chip on rm-off" data-dongoff>📍 ${esc(dn)}만 보는 중 ✕</button>` : '<p class="note center">동네를 누르면 그 동네 단지만 보여 줄게요</p>'}`}
       <div class="sortbar"><span>정렬</span><select data-sort aria-label="정렬">${SORTS.map(([k, label]) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${label}</option>`).join('')}</select>
         ${Object.values(filters).some(Boolean) ? '<button class="link" data-clear>필터 지우기</button>' : ''}</div>
       <div class="chips">${FILTERS.map(([k, label]) => `<button class="chip ${filters[k] ? 'on' : ''}" data-f="${k}">${label}</button>`).join('')}</div>
@@ -172,6 +181,14 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
     </section>`;
   bindBudget(root, nav);
   root.querySelector('[data-act="map"]').onclick = () => nav.openMap();
+  const again = name => { dongSel = name ? { gu, name } : null; renderGu(root, { budget, size, gu, filters, sort, inCart }, nav); };
+  if (!all) {
+    const by = {}; inGu.forEach(c => (by[dongOf(c)] ??= []).push(c.price[size]));
+    realMap(root.querySelector('[data-map]'), { areas: areasFor(size === 59 ? 'p59' : 'p84', budget), focus: gu, sel: dn, viewKey: gu + size,
+      dongs: Object.fromEntries(Object.entries(by).map(([n, a]) => { const m = median(a); return [n, { cls: fit(m, budget), val: won(m), n: a.length }]; })),
+      onDong: n => again(n === dn ? null : n), onArea: k => nav.openGu(k) });
+  }
+  const off = root.querySelector('[data-dongoff]'); if (off) off.onclick = () => again(null);
   root.querySelector('[data-sort]').onchange = e => nav.setSort(e.target.value);
   const clr = root.querySelector('[data-clear]'); if (clr) clr.onclick = () => nav.clearFilters();
   const m = root.querySelector('[data-more]'); if (m) m.onclick = () => { shown += 60; renderGu(root, { budget, size, gu, filters, sort, inCart }, nav); };

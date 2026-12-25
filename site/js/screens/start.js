@@ -121,7 +121,7 @@ export function renderInfo(root, { p, canSave }, nav) {
     <div class="card"><h3>계산기</h3><div class="h-grid2"><button class="h-tile" data-tool="loan"><strong>대출 계산기</strong><small>한 달에 얼마 갚나</small></button><button class="h-tile" data-tool="compare"><strong>전세 vs 매매</strong><small>어느 쪽이 나을까</small></button></div></div>
     <button class="road-entry thin" data-tuto><strong>사용법 다시 보기</strong><small>내집이가 1분 안에 알려 드릴게요</small><svg><use href="#i-chevron"/></svg></button>
     <div class="card"><h3>모두 지우기</h3><p class="note">${canSave ? '숫자, 담은 집, 보고서와 사진을 지우고 처음부터 시작해요.' : '이 브라우저에서는 저장이 안 돼요. 닫으면 숫자가 사라져요.'}</p><button class="h-btn danger" data-reset>모든 기록 지우기</button></div>
-    <p class="source">헬로! 내집마련 1.3 · 시세 출처: 국토교통부 아파트매매 실거래가. 계산은 2026년 12월 대출·세금 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
+    <p class="source">헬로! 내집마련 1.0 · 시세 출처: 국토교통부 아파트매매 실거래가. 계산은 2026년 12월 대출·세금 규칙을 단순하게 옮긴 참고용이에요. 투자를 권하는 앱이 아니에요.</p></section>`;
   root.querySelector('[data-start]').onclick = () => nav.start();
   root.querySelectorAll('[data-tool]').forEach(b => (b.onclick = () => nav.openTools(b.dataset.tool)));
   root.querySelector('[data-tuto]').onclick = () => nav.tutorial();

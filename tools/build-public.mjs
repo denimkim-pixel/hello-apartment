@@ -8,7 +8,7 @@ const seen = new Set(), walk = f => { if (seen.has(f)) return; seen.add(f);
 walk('js/public.js'); walk('js/splash.js');
 const bad = [...seen].filter(f => /data\/me|screens\/(road|ready|me|my)\.js|js\/app\.js/.test(f)); if (bad.length) throw Error('개인용 파일이 섞였어요: ' + bad);
 seen.forEach(put);
-['seoul', 'gyeonggi', 'incheon', 'areas', 'cycle'].forEach(n => put(`js/data/real/${n}.json`));
+['seoul', 'gyeonggi', 'incheon', 'areas', 'cycle', 'map', 'dong-seoul', 'dong-gyeonggi', 'dong-incheon'].forEach(n => put(`js/data/real/${n}.json`));
 readdirSync(join(S, 'img')).forEach(f => put('img/' + f));
 ['css/app.css', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', '_headers'].forEach(put);
 const html = readFileSync(join(S, 'index.html'), 'utf8').replace('js/app.js', 'js/public.js').replace('내집맵</button>', '집 찾기</button>').replace('Mr.부동산</button>', '시장</button>').replace('MY</button>', '내 정보</button>')
