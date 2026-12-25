@@ -1,4 +1,5 @@
 // 🛒 장바구니 — 쇼핑하듯 담고, 영수증처럼 보고, 나란히 비교
+import { mascot } from '../mascot.js';
 import { tradeUp, affordable } from '../calc/plan.js';
 import { won, esc } from '../format.js';
 import { printerSound } from '../sfx.js';
@@ -19,8 +20,8 @@ export function itemCalc(mode, v, it) {
 }
 
 const tags = it => [
-  it.t3 >= 30 ? '🔥 거래 활발' : '',
-  it.year && 2026 - it.year <= 10 ? '✨ 신축' : '',
+  it.t3 >= 30 ? '거래 활발' : '',
+  it.year && 2026 - it.year <= 10 ? '신축' : '',
 ].filter(Boolean).map(t => `<i>${t}</i>`).join('');
 
 const R = (label, val, cls = '') => `<div class="r-row ${cls}"><span>${label}</span><b>${val}</b></div>`;
@@ -60,7 +61,7 @@ function receipt(mode, v, it, c) {
     <p class="r-sec">${mode === 'tradeup' ? '내 지갑 (팔 집에서 나오는 돈)' : '내 지갑'}</p>
     ${wallet}
     ${R('쓸 수 있는 돈', plus(c.wallet), 'tot')}
-    <div class="r-res ${ok ? 'g' : 'b'}">${ok ? `🎉 결제 가능! ${won(c.gap)} 남아요` : `😅 ${won(-c.gap)} 모자라요`}</div>
+    <div class="r-res ${ok ? 'g' : 'b'}">${ok ? `결제 가능! ${won(c.gap)} 남아요` : `${won(-c.gap)} 모자라요`}</div>
     <p class="r-note">할부금 월 ${won(c.loan.monthly)} × ${v.years * 12}개월 · 금리 ${v.ratePct}%</p>
     <div class="barcode" aria-hidden="true"></div>
     <p class="r-meta">세금은 세무사, 대출은 은행에서 꼭 확인하세요</p>
@@ -70,10 +71,10 @@ function receipt(mode, v, it, c) {
 export function renderCart(root, { mode, values: v, cart, sel, tab }, nav) {
   if (!cart.length) {
     root.innerHTML = `<section class="screen cart">
-      <h2>🛒 장바구니</h2>
-      <div class="empty card"><p class="big-emoji">🛒</p><p>아직 담은 집이 없어요.</p>
+      <h2>장바구니</h2>
+      <div class="empty card">${mascot('empty', 170)}<p>아직 담은 집이 없어요.</p>
         <p class="note">지도에서 마음에 드는 집을 가볍게 담아 보세요. 담는 건 공짜예요.</p>
-        <button class="primary" data-act="shop">🗺 집 구경하러 가기</button></div>
+        <button class="primary" data-act="shop">집 구경하러 가기</button></div>
     </section>`;
     root.querySelector('[data-act="shop"]').onclick = () => nav.openMap(false);
     return;
@@ -114,16 +115,16 @@ export function renderCart(root, { mode, values: v, cart, sel, tab }, nav) {
 
   root.innerHTML = `
     <section class="screen cart">
-      <h2>🛒 장바구니 <span class="count">${cart.length}</span></h2>
-      <p class="lead">${okCount ? `지금 바로 결제 가능한 집 <b>${okCount}</b>채` : '아직 결제 가능한 집은 없어요. 꿈은 담아 둬도 돼요 ✨'}</p>
+      <h2>장바구니 <span class="count">${cart.length}</span></h2>
+      <p class="lead">${okCount ? `지금 바로 결제 가능한 집 <b>${okCount}</b>채` : '아직 결제 가능한 집은 없어요. 꿈은 담아 둬도 돼요 '}</p>
       <div class="seg tabs">${[['list', '담은 집'], ['cmp', `비교 ${checked.length}`]].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
       ${tab === 'cmp' ? `<div class="card">${table}</div>` : `<div class="plist">${cards}</div>
-      <div class="printer"><div class="slot"><span>헬로! POS</span><i class="led"></i><button class="reprint" data-act="print">🧾 출력</button></div>
+      <div class="printer"><div class="slot"><span>헬로! POS</span><i class="led"></i><button class="reprint" data-act="print">출력</button></div>
         <div class="paper-win">${receipt(mode, v, cur.it, cur.c)}</div></div>
-      <div class="duo"><button class="primary deco" data-act="save">📅 이 집 D-day</button>
-      <button class="ghost deco" data-act="room">🛋 꾸며 보기</button></div>`}
+      <div class="duo"><button class="primary deco" data-act="save">이 집 D-day</button>
+      <button class="ghost deco" data-act="room">꾸며 보기</button></div>`}
       <div class="actions col">
-        <button class="ghost" data-act="shop">🗺 더 구경하기</button>
+        <button class="ghost" data-act="shop">더 구경하기</button>
         <button class="ghost" data-act="edit">내 지갑·대출 조건 고치기</button>
       </div>
     </section>`;

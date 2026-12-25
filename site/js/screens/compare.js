@@ -167,16 +167,16 @@ export async function renderCompare(root, st, nav) {
     ${cmp.adding ? `<div class="card picker"><input type="search" placeholder="구·시·동 이름 (예: 목동, 분당, 청라)" value="${esc(q)}" data-q autofocus>
       <div class="hits">${hits.map(a => `<button data-addk="${a.k}">${esc(a.l)} <small>${TYPE[a.ty]}</small></button>`).join('') || '<p class="note">없어요. 동은 10년 거래 150건 이상만 있어요.</p>'}</div></div>` : ''}
 
-    <div class="card"><h3>📈 가격 지수 <small>${cmp.start}년 = 100</small></h3>
+    <div class="card"><h3>가격 지수 <small>${cmp.start}년 = 100</small></h3>
       <div class="ctl"><div class="seg">${['all', '59', '84'].map(z => `<button class="${z === cmp.size ? 'on' : ''}" data-size="${z}">${SIZE[z]}</button>`).join('')}</div>
         <select data-start aria-label="시작 연도">${startOpts}</select></div>
       ${chart(series, ends, cmp.start)}
       ${noBase.length ? `<p class="note warn">${noBase.map(esc).join(', ')}: ${cmp.start}년 표본이 부족해 이 시작 연도로는 못 그려요.</p>` : ''}
       <p class="note">실선 = 실제 거래로 계산 · 점선 = 거래가 적은 해를 앞뒤 값으로 이은 부분</p></div>
 
-    <div class="card"><h3>🧾 비교 <small>${SIZE[cmp.size]}</small></h3>${rows}</div>
+    <div class="card"><h3>비교 <small>${SIZE[cmp.size]}</small></h3>${rows}</div>
 
-    <div class="card gapc"><h3>🪜 갈아타기 격차</h3>
+    <div class="card gapc"><h3>갈아타기 격차</h3>
       <div class="gsel"><label>내 동네${gapSel('mine', cmp.mine)}</label><label>목표${gapSel('target', cmp.target)}</label></div>
       <div class="seg">${['59', '84'].map(z => `<button class="${z === cmp.gsize ? 'on' : ''}" data-gsize="${z}">${z}㎡</button>`).join('')}</div>
       ${g ? `<div class="gnow"><div><span>지금 차이</span><b>${eok(g.gap.at(-1))}</b></div><div><span>배율</span><b>${g.ratio.at(-1).toFixed(2)}배</b></div><div><span>3년 전</span><b>${g.gap.at(-4) != null ? eok(g.gap.at(-4)) : '—'}</b></div></div>
@@ -185,7 +185,7 @@ export async function renderCompare(root, st, nav) {
         <p class="note">세로 = 목표 − 내 동네 (억) · 아래 숫자 = 배율 · 기울어진 글씨 = 추정 연도<br>그 해 가격 = 최근 12개월 대표가 × 그 해 지수 ÷ 최근 지수 (단지 구성 변화 영향을 빼려고)</p>`
     : `<p class="note">이 면적으로는 두 동네 중 한 곳의 거래가 부족해요.</p>`}</div>
 
-    <div class="card"><h3>🏆 상승률 순위</h3>
+    <div class="card"><h3>상승률 순위</h3>
       <div class="ctl wrap">
         <select data-r="type">${[['gu', '서울 구'], ['si', '경기 시'], ['life', '인천 생활권'], ['dong', '동'], ['all', '전체']].map(([v, l]) => `<option value="${v}" ${v === R.type ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <select data-r="per">${[1, 3, 5].map(p => `<option value="${p}" ${p === R.per ? 'selected' : ''}>${p}년</option>`).join('')}</select>

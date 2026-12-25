@@ -3,7 +3,6 @@ import { planCalc, loanCalc, compareCalc, moveCalc } from '../calc/tools.js';
 import { saleNet, RATE } from '../calc/me.js';
 import { brokerFee } from '../calc/buy.js';
 import { monthlyPayment } from '../calc/loan.js';
-import { say } from '../mascot.js';
 import { won, wonw, esc } from '../format.js';
 
 const PANELS = [['plan', '구매 진단'], ['loan', '대출'], ['compare', '전세·매매'], ['move', '갈아타기']];
@@ -75,7 +74,7 @@ export function renderTools(root, { panel = 'plan', t, only = null }, nav) {
   }
   root.innerHTML = `<section class="screen tools">
     <button class="h-back" data-act="home"><svg><use href="#i-back"/></svg>홈</button>
-    <div class="page-head"><h1>내집마련 도구</h1></div>${say('money', '숫자를 바꾸면 바로 다시 계산할게요!')}
+    <div class="page-head"><h1>내집마련 도구</h1></div>
     <div class="seg tool-tabs" style="grid-template-columns:repeat(${only ? only.length : 4},1fr)">${PANELS.filter(([k]) => !only || only.includes(k)).map(([k, l]) => `<button class="${k === panel ? 'on' : ''}" data-panel="${k}">${l}</button>`).join('')}</div>
     ${body}
     <button class="h-btn sub" data-act="reset">내 숫자로 다시 채우기</button>

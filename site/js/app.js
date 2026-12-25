@@ -20,7 +20,7 @@ import { CMP_DEFAULT } from './screens/compare.js';
 import { renderReport, reportActions, REP_DEFAULT } from './screens/report.js';
 import { runTutorial, afterSplash, appReady } from './tutorial.js';
 import { clearFiles } from './photos.js';
-import { renderReady, READY_DEFAULT } from './screens/ready.js';
+import { renderReady, readyCount, READY_DEFAULT } from './screens/ready.js';
 import { renderRoad, ROAD_DEFAULT } from './screens/road.js';
 import { SCENARIOS, applyScnText, scenarioBuy, scenarioMax } from './calc/me.js';
 const { ME } = await import('./data/me.js').catch(() => import('./data/me.sample.js'));
@@ -93,7 +93,7 @@ function budgetFromCalc() {
 const SOURCE = {
   calc: () => (calcMode() === 'tradeup' ? '갈아타기 계산 결과로 정했어요. 슬라이더로 바꿔 보세요.' : '첫 집 계산 결과로 정했어요. 슬라이더로 바꿔 보세요.'),
   manual: () => '직접 정한 예산이에요. 계산기로 정확히 구할 수 있어요.',
-  scn: () => { const sc = SCENARIOS.find(x => x.id === state.scn); return `🧭 '${sc ? sc.title : ''}' 시나리오 기준이에요. 내 판에서 숫자를 바꿀 수 있어요.`; },
+  scn: () => { const sc = SCENARIOS.find(x => x.id === state.scn); return `'${sc ? sc.title : ''}' 시나리오 기준이에요. 내 판에서 숫자를 바꿀 수 있어요.`; },
 };
 
 let tapAt = 0;
@@ -142,8 +142,8 @@ function startGame() {
   const lad = ladder();
   p.rungs = lad.rungs; p.chapter = 0;
   state.cart = state.cart.filter(x => !['dream', 'first', 'end'].includes(x.id));
-  const endItem = { id: 'end', name: '🏁 엔딩 집', price: lad.rungs[lad.rungs.length - 1], area: p.dream.area, cmp: true };
-  if (lad.rungs.length > 1) state.cart.unshift({ id: 'first', name: '🏠 첫 집 목표', price: lad.rungs[0], area: p.dream.area, cmp: true }, endItem);
+  const endItem = { id: 'end', name: '엔딩 집', price: lad.rungs[lad.rungs.length - 1], area: p.dream.area, cmp: true };
+  if (lad.rungs.length > 1) state.cart.unshift({ id: 'first', name: '첫 집 목표', price: lad.rungs[0], area: p.dream.area, cmp: true }, endItem);
   else state.cart.unshift(endItem);
   state.cartSel = state.cart[0].id;
   const spend = Object.values(state.plan.spend).reduce((a, b) => a + b, 0) * MAN;
@@ -362,7 +362,7 @@ function questToast() {
     const newly = Object.keys(QLABEL).filter(k => f[k] && !prevFlags[k]);
     if (newly.length && state.screen !== 'journey') {
       const t = document.getElementById('toast');
-      t.innerHTML = `<b>✅ 퀘스트 완료!</b><span>${QLABEL[newly[0]]}</span><button>여정 보기 →</button>`;
+      t.innerHTML = `<b>퀘스트 완료!</b><span>${QLABEL[newly[0]]}</span><button>여정 보기 →</button>`;
       t.hidden = false; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
       t.querySelector('button').onclick = () => { t.hidden = true; nav.journey(); };
       clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 5000);
@@ -400,7 +400,7 @@ function render(top = true) {
       break;
     }
     case 'buy': case 'move': renderChecklist(root, { kind: state.screen, dates: state.dates, checks: state.checks, mode: state.profile ? state.profile.mode : 'afford' }, nav); break;
-    case 'me': renderMe(root, { ME, v: state.me, scn: state.scn, cands: state.cands }, nav); break;
+    case 'me': renderMe(root, { ME, v: state.me, scn: state.scn, cands: state.cands, ready: readyCount({ ME, v: state.me, road: state.road, st: state.ready, reports: state.reports }) }, nav); break;
     case 'ready': renderReady(root, { ME, v: state.me, road: state.road, st: state.ready, reports: state.reports }, nav); break;
     case 'report': renderReport(root, { st: state.rep, reports: state.reports, saved: [...state.cart.map(x => x.cid), ...findWatch(ME).map(w => w.c.id)].filter(Boolean), size: state.size, parts: budgetParts }, nav); break;
     case 'road': renderRoad(root, { ME, v: state.me, st: state.road, pins: state.ready.pins, ids: new Set(COMPLEXES.map(c => c.id)) }, nav); break;
@@ -422,7 +422,7 @@ function render(top = true) {
   document.querySelectorAll('.h-nav [data-tab]').forEach(b => { const on = b.dataset.tab === cur; b.classList.toggle('active', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   const fab = document.getElementById('fab');
   fab.hidden = state.game ? (!state.profile || ['journey', 'onboard', 'prologue', 'rewind', 'chapter'].includes(state.screen)) : state.screen === 'me';
-  fab.textContent = state.game ? '🏁 여정으로' : '🙋 내 판';
+  fab.textContent = state.game ? '여정으로' : '내 판';
   if (['journey', 'chapter', 'prologue', 'rewind', 'onboard'].includes(state.screen)) { clearTimeout(toastT); document.getElementById('toast').hidden = true; }
   if (state.game) questToast();
   window.scrollTo(0, top ? 0 : y);

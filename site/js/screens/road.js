@@ -2,7 +2,6 @@
 import { atLevel, reach, levers, trend } from '../calc/road.js';
 import { PHASE, phaseOf, lineChart, legend, pct } from './cycle.js';
 import { toGoal } from '../calc/ready.js';
-import { say } from '../mascot.js';
 import { won, esc } from '../format.js';
 
 export const ROAD_DEFAULT = { lv: 'base', sib: false, size: 59, open: null };
@@ -58,7 +57,7 @@ export async function renderRoad(root, { ME, v, st, pins = [], ids }, nav) {
 
   root.innerHTML = `<section class="screen road">
     <button class="h-back" data-act="home"><svg><use href="#i-back"/></svg>홈</button>
-    <div class="page-head"><h1>다음 집 로드맵</h1></div>${say(gb.gap >= 0 || gs.gap >= 0 ? 'key' : 'money', `${lv.name} 예산이면 ${esc(lead)}`)}
+    <div class="page-head"><h1>다음 집 로드맵</h1></div><p class="lead-line">${lv.name} 예산이면 ${esc(lead)}</p>
 
     <article class="h-hero">
       <div class="rd-lv">${R.levels.map(l => tag(l.name, l.id)).join('')}</div>

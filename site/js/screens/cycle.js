@@ -2,7 +2,6 @@
 import { esc } from '../format.js';
 import { renderCompare } from './compare.js';
 import { extraCards } from './extra.js';
-import { say } from '../mascot.js';
 import { NEWS } from '../data/extra.js';
 
 const REG = { seoul: '서울', gyeonggi: '경기', incheon: '인천' };
@@ -29,12 +28,12 @@ export async function load() {
 
 // 국면: 6개월 거래량 변화 × 6개월 가격 변화 (벌집 순환 모형)
 export const PHASE = {
-  up1: ['🌱', '상승 초입', '거래가 늘면서 값도 오르는 중', 'g'],
-  up2: ['🔥', '상승 후반', '값은 오르는데 거래는 줄기 시작', 'y'],
-  top: ['⛰', '꺾이는 구간', '거래가 줄고 값은 제자리', 'y'],
-  down: ['🧊', '하락', '거래도 값도 같이 빠지는 중', 'b'],
-  bot1: ['🔍', '바닥 탐색', '값은 빠지는데 거래가 먼저 살아남', 'b'],
-  bot2: ['🌤', '바닥 다지기', '거래가 늘고 값은 제자리', 'g'],
+  up1: ['', '상승 초입', '거래가 늘면서 값도 오르는 중', 'g'],
+  up2: ['', '상승 후반', '값은 오르는데 거래는 줄기 시작', 'y'],
+  top: ['', '꺾이는 구간', '거래가 줄고 값은 제자리', 'y'],
+  down: ['', '하락', '거래도 값도 같이 빠지는 중', 'b'],
+  bot1: ['', '바닥 탐색', '값은 빠지는데 거래가 먼저 살아남', 'b'],
+  bot2: ['', '바닥 다지기', '거래가 늘고 값은 제자리', 'g'],
 };
 export function phaseOf(vc, pc) {
   if (pc > 0.01) return vc >= 0 ? 'up1' : 'up2';
@@ -80,7 +79,7 @@ function honeycomb(pts, color) {
   const W = 340, H = 240, c = 170, m = H / 2;
   const sx = v => c + Math.max(-1, Math.min(1, v / 0.8)) * 140, sy = v => m - Math.max(-1, Math.min(1, v / 0.12)) * 88;
   const tail = pts.slice(-18);
-  const quad = [[W - 70, 18, '🌱 상승 초입'], [70, 18, '🔥 상승 후반'], [70, H - 10, '🧊 하락'], [W - 70, H - 10, '🔍 바닥 탐색']]
+  const quad = [[W - 70, 18, '상승 초입'], [70, 18, '상승 후반'], [70, H - 10, '하락'], [W - 70, H - 10, '바닥 탐색']]
     .map(([x, y, t]) => `<text x="${x}" y="${y}" class="qlab" text-anchor="middle">${t}</text>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" class="cchart hc">
     <line x1="10" x2="${W - 10}" y1="${m}" y2="${m}" class="ax0"/><line x1="${c}" x2="${c}" y1="26" y2="${H - 22}" class="ax0"/>
@@ -95,7 +94,7 @@ export const legend = items => `<div class="clg">${items.map(([t, c, dash]) => `
 export const pct = (v, d = 0) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(d)}%`;
 
 const TABS = `<div class="seg ctabs">TABBTN</div>`;
-const tabBar = tab => TABS.replace('TABBTN', [['all', '🔄 전체 사이클'], ['cmp', '🏘 동네 비교']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-ctab="${k}">${l}</button>`).join(''));
+const tabBar = tab => TABS.replace('TABBTN', [['all', '전체 사이클'], ['cmp', '동네 비교']].map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-ctab="${k}">${l}</button>`).join(''));
 function bindTabs(root, nav) { root.querySelectorAll('[data-ctab]').forEach(b => (b.onclick = () => nav.setCycleTab(b.dataset.ctab))); }
 
 export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp, pub = false }, nav) {
@@ -127,7 +126,7 @@ export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp, pub =
     ['신고가 비중', hiN, hiN > hiA * 1.4 ? 'hot' : hiN < hiA * 0.6 ? 'cold' : 'mid', `최근 ${hiN.toFixed(0)}% · 10년 평균 ${hiA.toFixed(0)}%`],
     ['기준금리', rate.at(-1), rate.at(-1) > rate.at(-13) ? 'cold' : rate.at(-1) < rate.at(-13) ? 'hot' : 'mid', `${rate.at(-1).toFixed(2)}% · 1년 전 ${rate.at(-13).toFixed(2)}%`],
   ];
-  const SIG = { hot: ['🔥', '뜨거움'], mid: ['🌤', '보통'], cold: ['🧊', '차가움'] };
+  const SIG = { hot: ['', '뜨거움'], mid: ['', '보통'], cold: ['', '차가움'] };
 
   root.innerHTML = `
     <section class="screen cycle">
@@ -135,20 +134,19 @@ export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp, pub =
       ${pub ? '' : tabBar('all')}
       <div class="seg rtabs">${Object.entries(REG).map(([k, l]) => `<button class="${k === reg ? 'on' : ''}" data-reg="${k}">${l}</button>`).join('')}</div>
 
-      ${say('market', reg === 'seoul' ? `${+now.m.slice(5)}월까지의 흐름이에요. 최근 소식도 같이 보세요!` : `${+now.m.slice(5)}월까지의 흐름이에요.`)}
       <div class="card phase ${ph[3]}">
         <p class="ph-k">${REG[reg]} 아파트 · ${now.m.replace('-', '년 ')}월 기준</p>
         <p class="ph-n">${ph[0]} ${ph[1]}</p>
         <p class="ph-s">${ph[2]} · 6개월 거래 ${pct(now.vc)} · 값 ${pct(now.pc, 1)}</p>
-        ${reg === 'seoul' ? `<p class="ez-news">📌 ${NEWS.text} <small>(${NEWS.src})</small></p>` : ''}
+        ${reg === 'seoul' ? `<p class="ez-news">${NEWS.text} <small>(${NEWS.src})</small></p>` : ''}
         <div class="ph-all">${all.map(a => `<span class="${a.k === reg ? 'on' : ''}">${REG[a.k]} ${a.ph[0]} ${a.ph[1]}</span>`).join('')}</div>
       </div>
 
-      <div class="card"><h3>🐝 벌집 순환 모형 <small>최근 18개월 궤적</small></h3>
+      <div class="card"><h3>벌집 순환 모형 <small>최근 18개월 궤적</small></h3>
         ${honeycomb(pts, COL[reg])}
         <p class="note">거래량이 값보다 먼저 움직여요. 점이 시계 반대 방향(오른쪽 위 → 왼쪽 위 → 왼쪽 아래 → 오른쪽 아래)으로 돌면 한 사이클이에요. 가로 = 6개월 거래량 변화, 세로 = 6개월 가격 변화.</p></div>
 
-      <div class="card"><h3>🚦 지금 신호</h3>
+      <div class="card"><h3>지금 신호</h3>
         <div class="sig">${sig.map(([k, , s, t]) => `<div class="${s}"><b>${SIG[s][0]} ${k}</b><span>${SIG[s][1]}</span><small>${t}</small></div>`).join('')}</div></div>
 
       <div class="card"><h3>① 거래량 <small>선행 지표 · 월별 매매 건수</small></h3>

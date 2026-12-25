@@ -13,6 +13,12 @@ async function load() {
 }
 const man = x => `${Math.round(x / 1e4).toLocaleString()}만원`;
 
+/** 홈에 보여 줄 [끝낸 수, 전체] */
+export function readyCount({ ME, v, road, st, reports = [] }) {
+  const R = ME.road, C = ME.ready; if (!R || !C) return null;
+  const lv = R.levels.find(l => l.id === road.lv) || R.levels[0], j = judge({ g: toGoal(atLevel(v, lv), road.sib, road.size), st, reports });
+  const ks = ['money', 'pay', 'know', ...C.manual.map(m => m[0])]; return [ks.filter(k => j[k]).length, ks.length];
+}
 export async function renderReady(root, { ME, v, road, st, reports = [] }, nav) {
   const R = ME.road, C = ME.ready, d = await load();
   if (!R || !C) { root.innerHTML = '<section class="screen"><p class="note center">점검 항목이 없어요.</p></section>'; return; }
@@ -39,7 +45,7 @@ export async function renderReady(root, { ME, v, road, st, reports = [] }, nav) 
       <button class="h-btn sub" data-act="road" style="margin-top:12px">로드맵에서 조건 바꾸기</button></div>
 
     ${T ? `<div class="card"><h3>서울 시장 온도</h3>
-      <p class="rdy-t">${T.now.cold ? '🧊 차가워요' : T.now.dd > -0.03 ? '🔥 고점 부근이에요' : '🌤 중간이에요'}</p>
+      <p class="rdy-t">${T.now.cold ? '차가워요' : T.now.dd > -0.03 ? '고점 부근이에요' : '중간이에요'}</p>
       <div class="h-grid2"><div class="h-metric"><small>앞선 고점 대비</small><strong>${(T.now.dd * 100).toFixed(0)}%</strong></div><div class="h-metric"><small>거래량 (평균 대비)</small><strong>${Math.round(T.now.v * 100)}%</strong></div></div>
       <p class="note">${T.now.m.replace('-', '년 ')}월 기준. 값이 고점보다 10% 넘게 내리고 거래가 평균의 60% 아래인 달을 "차가움"으로 봐요. 2018년 이후로는 ${T.first.m.replace('-', '.')}~${T.last.m.replace('-', '.')} 사이 한 차례(${T.cold.length}개월)뿐이라, 다음에도 똑같이 온다는 뜻은 아니에요.</p></div>` : ''}
 

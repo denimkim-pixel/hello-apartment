@@ -1,6 +1,6 @@
 // 🏠 홈 — 내 갈아타기 판: 시나리오 요약(히어로) · 도구 · 내 집 · 관심 단지 · 내 일정
 import { SCENARIOS, saleNet, scenarioMax, scenarioBuy } from '../calc/me.js';
-import { mascot } from '../mascot.js';
+import { homeOf } from '../mascot.js';
 import { COMPLEXES } from '../data/homes.js';
 import { won, esc } from '../format.js';
 
@@ -21,7 +21,7 @@ export function findWatch(ME) {
   return ME.watch.map(([n, d, memo]) => ({ c: COMPLEXES.find(x => x.name === n && x.dong === d), n, memo })).filter(w => w.c);
 }
 
-export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
+export function renderMe(root, { ME, v, scn, cands = [], ready }, nav) {
   const s = saleNet(v);
   const sc = SCENARIOS.find(x => x.id === scn) || SCENARIOS[0];
   const goal = v.goal || ME.v.goal;
@@ -53,11 +53,8 @@ export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
 
   root.innerHTML = `
     <section class="screen home">
-      <div class="page-head mc-head">${mascot('hello', 126)}<h1>${esc(ME.name)}의<br>갈아타기 계획.</h1><p>내 자산에서 시작하는 서울 상급지 갈아타기</p></div>
-      ${ME.road ? `<button class="road-entry" data-road><span class="h-chip">다음 집 로드맵 · 업그레이드 기준 ${won(goal)}</span><strong>${esc(ME.road.head)}</strong><small>부족한 돈 · 동네 추적 · 단지 · 일정</small><svg><use href="#i-chevron"/></svg></button>
-      <button class="road-entry thin" data-ready><strong>준비 점검</strong><small>결정 기준 체크 · 시장 온도 · 임장 노트</small><svg><use href="#i-chevron"/></svg></button>
-      <button class="road-entry thin" data-rep><strong>임장 보고서</strong><small>시세 자동 입력 · 현장 평가 · 글로 공유</small><svg><use href="#i-chevron"/></svg></button>` : ''}
-      <div class="scn-seg">${SCENARIOS.map(x => `<button class="${x.id === sc.id ? 'on' : ''}" data-pick="${x.id}">${x.icon} ${x.short}</button>`).join('')}</div>
+      <div class="page-head"><h1>${esc(ME.name)}의<br>갈아타기 계획.</h1><p>내 자산에서 시작하는 서울 상급지 갈아타기</p></div>
+      <div class="scn-seg">${SCENARIOS.map(x => `<button class="${x.id === sc.id ? 'on' : ''}" data-pick="${x.id}">${x.short}</button>`).join('')}</div>
 
       <article class="h-hero">
         <div class="h-hero-top"><div><p>${esc(sc.when)}</p><h2>${esc(sc.title)}</h2></div><span class="h-chip">목표 ${won(goal)}</span></div>
@@ -66,6 +63,10 @@ export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
         <div class="h-hero-metrics"><div><span>${hero.m1[0]}</span><strong>${hero.m1[1]}</strong></div><div><span>${hero.m2[0]}</span><strong>${hero.m2[1]}</strong></div></div>
         ${hero.btn}
       </article>
+      ${ME.road ? `<div class="card nav-list">
+        <button data-road><span class="h-tile-icon"><svg><use href="#i-flag"/></svg></span><span><strong>다음 집 로드맵</strong><small>${esc(ME.road.head)}</small></span><svg class="go"><use href="#i-chevron"/></svg></button>
+        <button data-ready>${ready ? homeOf(ready[0], ready[1], 44) : ''}<span><strong>준비 점검</strong><small>${ready ? `${ready[1]}개 중 ${ready[0]}개 끝냈어요` : '결정 기준 체크'}</small></span><svg class="go"><use href="#i-chevron"/></svg></button>
+        <button data-rep><span class="h-tile-icon"><svg><use href="#i-note"/></svg></span><span><strong>임장 보고서</strong><small>가 본 집을 기록하고 비교해요</small></span><svg class="go"><use href="#i-chevron"/></svg></button></div>` : ''}
       <div class="card"><div class="h-steps">${sc.pros.map(t => `<div class="h-step"><span class="h-step-i">좋은 점</span><div><strong>${esc(t)}</strong></div></div>`).join('')}
         ${sc.cons.map(t => `<div class="h-step"><span class="h-step-i" style="background:#fff3e8;color:#8a4b22">걸리는 점</span><div><strong>${esc(t)}</strong></div></div>`).join('')}</div>
         ${need.length ? `<div class="h-notice warn">${need.map(k => ME_FIELDS.find(f => f[0] === k)[1]).join(' · ')}: 아직 가정값이에요. MY에서 실제 숫자로 바꾸면 다시 계산돼요.</div>` : ''}</div>
