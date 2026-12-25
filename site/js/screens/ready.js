@@ -1,5 +1,5 @@
 // ✅ 준비 점검 — 결정하기 전에 미리 정해 둔 기준을 확인하고, 임장 노트를 쌓아요
-import { toGoal, temperature, judge } from '../calc/ready.js';
+import { toGoal, temperature, judge, areaKey } from '../calc/ready.js';
 import { atLevel } from '../calc/road.js';
 import { won, esc } from '../format.js';
 
@@ -12,20 +12,20 @@ async function load() {
 }
 const man = x => `${Math.round(x / 1e4).toLocaleString()}만원`;
 
-export async function renderReady(root, { ME, v, road, st }, nav) {
+export async function renderReady(root, { ME, v, road, st, reports = [] }, nav) {
   const R = ME.road, C = ME.ready, d = await load();
   if (!R || !C) { root.innerHTML = '<section class="screen"><p class="note center">점검 항목이 없어요.</p></section>'; return; }
   const lv = R.levels.find(l => l.id === road.lv) || R.levels[0], g = toGoal(atLevel(v, lv), road.sib, road.size);
-  const j = judge({ g, st }), T = d ? temperature(d) : null, who = road.sib ? R.sibShort : '혼자';
+  const j = judge({ g, st, reports }), T = d ? temperature(d) : null, who = road.sib ? R.sibShort : '혼자';
   const items = [
     ['money', `${won(v.goal)} 집을 살 돈이 된다`, `${who} · ${lv.name} 예산: ${j.money ? `${won(g.gap)} 남아요` : `${won(-g.gap)} 모자라요`}`],
     ['pay', '월 상환액이 정해 둔 한도 안이다', `예상 ${man(g.monthly)} · 내 한도 ${man(st.maxPay)}`],
-    ['know', '세 번 이상 가 본 동네다', j.visits ? `가장 많이 간 동네 ${j.visits}번` : '아래 임장 노트로 세어요'],
+    ['know', '세 번 이상 가 본 동네다', j.visits ? `가장 많이 간 동네 ${j.visits}번` : '임장 노트와 보고서로 세어요'],
     ...C.manual,
   ];
   const n = items.filter(([k]) => j[k]).length, next = items.find(([k]) => !j[k]);
   const areas = R.areas, nm = k => (areas.find(a => a.k === k) || {}).n1 || '기타';
-  const cnt = k => st.notes.filter(x => x.k === k).length;
+  const cnt = k => st.notes.filter(x => x.k === k).length + reports.filter(r => areaKey(r) === k).length;
 
   root.innerHTML = `<section class="screen ready">
     <button class="h-back" data-act="home"><svg><use href="#i-back"/></svg>홈</button>
@@ -46,7 +46,7 @@ export async function renderReady(root, { ME, v, road, st }, nav) {
       <div class="chips rdy-p">${areas.map(a => `<button class="chip ${st.pins.includes(a.k) ? 'on' : ''}" data-pin="${a.k}">${esc(a.n1)}${cnt(a.k) ? ` ${cnt(a.k)}회` : ''}</button>`).join('')}</div>
       <p class="note">고른 동네는 로드맵 맨 위에 올라와요.</p></div>
 
-    <div class="card"><h3>임장 노트</h3>
+    <div class="card"><h3>임장 노트</h3><button class="h-btn sub" data-rep style="margin:4px 0 14px">단지별로 자세히 쓰기 · 임장 보고서${reports.length ? ` ${reports.length}개` : ''}</button>
       <form class="h-form" data-note>
         <div class="h-field"><label for="n-k">동네</label><div class="h-ctl"><select id="n-k">${[...areas].sort((a, b) => st.pins.includes(b.k) - st.pins.includes(a.k)).map(a => `<option value="${a.k}">${esc(a.n1)}</option>`).join('')}</select></div></div>
         <div class="h-field"><label for="n-d">날짜</label><div class="h-ctl"><input id="n-d" type="date" value="${new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10)}"></div></div>
@@ -60,6 +60,7 @@ export async function renderReady(root, { ME, v, road, st }, nav) {
   const $ = q => root.querySelectorAll(q);
   root.querySelector('[data-act="home"]').onclick = () => nav.home();
   root.querySelector('[data-act="road"]').onclick = () => nav.openRoad();
+  root.querySelector('[data-rep]').onclick = () => nav.openReports();
   root.querySelector('#maxpay').onchange = e => { const x = +e.target.value; if (x > 0) nav.setReady({ maxPay: x * 1e4 }); };
   $('[data-ck]').forEach(b => (b.onclick = () => nav.setReady({ checks: { ...st.checks, [b.dataset.ck]: !st.checks[b.dataset.ck] } })));
   $('[data-pin]').forEach(b => (b.onclick = () => { const k = b.dataset.pin; if (!st.pins.includes(k) && st.pins.length >= 2) return nav.toast('두 곳까지예요. 하나를 먼저 빼 주세요'); nav.setReady({ pins: st.pins.includes(k) ? st.pins.filter(x => x !== k) : [...st.pins, k] }); }));

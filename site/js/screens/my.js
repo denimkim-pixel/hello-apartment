@@ -16,14 +16,15 @@ export function renderMy(root, { ME, v, saved }, nav) {
         <p class="h-muted" style="margin:12px 0 0">노란 칸은 제가 가정한 값이에요. 실제 숫자로 바꾸면 홈의 시나리오·지도 예산·도구 기본값이 다시 계산돼요.</p>
         <button class="h-btn sub" data-act="defaults" style="margin-top:10px">처음 값으로 되돌리기</button></article>
 
-      <article class="card"><h3>데이터 관리</h3><p class="note">백업 파일로 다른 기기나 다음 버전에 옮길 수 있어요.</p>
+      <article class="card"><h3>데이터 관리</h3><p class="note">백업 파일로 다른 기기나 다음 버전에 옮길 수 있어요. 보고서 사진은 용량이 커서 백업에 들어가지 않아요.</p>
         <div class="h-split"><button class="h-btn sub" data-act="export">JSON 백업</button><button class="h-btn sub" data-act="import">JSON 가져오기</button></div>
         <input type="file" accept=".json,application/json" data-file hidden>
         <button class="h-btn danger" data-act="reset" style="margin-top:10px">모든 기록 지우기</button>
         <p class="h-muted" style="margin:8px 0 0">${saved ? '이 브라우저에 자동 저장되고 있어요.' : '이 환경에서는 저장이 안 될 수 있어요. 백업을 권해요.'}</p></article>
 
-      <article class="card"><h3>앱 정보</h3><p class="note">헬로! 내집마련 · v2.2 (로드맵 + 준비 점검 + 실거래가 지도 + 동네 비교 + 계산 도구)</p>
+      <article class="card"><h3>앱 정보</h3><p class="note">헬로! 내집마련 · v2.5 (로드맵 + 준비 점검 + 임장 보고서 + 실거래가 지도 + 동네 비교 + 계산 도구)</p>
         <p class="h-muted" style="margin:8px 0 0">시세: 국토교통부 아파트매매 실거래가(2017.1~2026.12). 로그인·서버 전송 없이 동작해요. 사파리에서 공유 → 홈 화면에 추가하면 앱처럼 쓸 수 있어요.</p>
+        <button class="h-btn sub" data-act="tuto" style="margin-top:10px">사용법 다시 보기</button>
         <button class="h-btn sub" data-act="game" style="margin-top:10px">예전 게임 모드 (7단계 여정)</button></article>
     </section>`;
   root.querySelectorAll('[data-k]').forEach(i => (i.onchange = () => { const x = +i.value; if (Number.isFinite(x)) nav.setMe(i.dataset.k, Math.max(0, fromIn(x, i.dataset.u))); }));
@@ -33,5 +34,6 @@ export function renderMy(root, { ME, v, saved }, nav) {
   root.querySelector('[data-act="import"]').onclick = () => file.click();
   file.onchange = async () => { const f = file.files[0]; if (f) nav.importData(await f.text()); file.value = ''; };
   root.querySelector('[data-act="reset"]').onclick = () => nav.resetAll();
+  root.querySelector('[data-act="tuto"]').onclick = () => nav.tutorial();
   root.querySelector('[data-act="game"]').onclick = () => nav.journey();
 }

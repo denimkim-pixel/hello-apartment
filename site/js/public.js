@@ -7,15 +7,26 @@ import { renderCycle } from './screens/cycle.js';
 import { CMP_DEFAULT } from './screens/compare.js';
 import { renderTools, toolDefaults } from './screens/tools.js';
 import { renderEasy, summary } from './screens/easymarket.js';
+import { renderReport, reportActions, REP_DEFAULT } from './screens/report.js';
+import { runTutorial, afterSplash, appReady } from './tutorial.js';
+import { setPhotoStore, clearFiles } from './photos.js';
 import { EMPTY, renderStart, renderHome, renderSaved, renderInfo } from './screens/start.js';
 
 const KEY = 'hello-naejip:public:v1', root = document.getElementById('app');
+setPhotoStore('hello-naejip-public-photos');
+const TUTO = [
+  { pose: 'hello', title: '안녕하세요, 홈이예요!', text: '집 살 때 뭐부터 해야 할지 막막하죠? 제가 하나씩 도와드릴게요.' },
+  { pose: 'happy', tab: 'home', title: '먼저 내 예산부터', text: '모은 돈과 소득을 넣으면 살 수 있는 집값과 한 달에 갚을 돈을 알려 드려요.' },
+  { pose: 'look', tab: 'map', title: '지도에서 집 찾기', text: '초록색이 내 예산 안이에요. 마음에 드는 집은 담아 두고 비교해요.' },
+  { pose: 'note', tab: 'home', title: '가 보고 남기기', text: '집을 보러 가면 임장 보고서에 사진과 느낀 점을 남겨 보세요. 시세는 제가 채워 둘게요.' },
+  { pose: 'hello', tab: 'market', title: '시장도 쉬운 말로', text: '어려운 지표는 쉬운 말로 풀었어요. 자, 이제 시작해 볼까요?', go: '시작하기' },
+];
 let store = {}; try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { store = {}; }
 let canSave = true; try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); } catch { canSave = false; }
-const S = { screen: null, p: { ...EMPTY, ...(store.p || {}) }, done: !!store.done, skipped: !!store.skipped, saved: store.saved || [], checks: store.checks || {},
+const S = { screen: null, p: { ...EMPTY, ...(store.p || {}) }, done: !!store.done, tuto: !!store.tuto, skipped: !!store.skipped, saved: store.saved || [], checks: store.checks || {}, reports: store.reports || [], rep: { ...REP_DEFAULT },
   size: store.size || 59, region: store.region || 'seoul', manual: store.manual || null, filters: {}, sort: 'asc', gu: null, cx: null,
   mtab: 'easy', reg: 'seoul', cmp: { ...CMP_DEFAULT }, tools: null, panel: 'loan' };
-const save = () => { try { const { p, done, skipped, saved, checks, size, region, manual } = S; localStorage.setItem(KEY, JSON.stringify({ p, done, skipped, saved, checks, size, region, manual })); } catch { /* 저장 불가 */ } };
+const save = () => { try { const { p, done, skipped, saved, checks, size, region, manual, reports, tuto } = S; localStorage.setItem(KEY, JSON.stringify({ p, done, skipped, saved, checks, size, region, manual, reports, tuto })); } catch { /* 저장 불가 */ } };
 
 const cashOf = p => (p.mode === 'move' ? p.sale - p.debt - brokerFee(p.sale) + p.cash : p.cash);
 const args = (area, target = 0) => ({ cash: S.done ? cashOf(S.p) : 0, extraCash: 0, firstHome: S.p.mode === 'buy' && S.p.first === true, targetPrice: target, income: S.done ? S.p.income : 0, existingAnnual: 0, ratePct: 5, years: 30, area, legal: 2e6, moving: 2e6, interior: 0 });
@@ -39,10 +50,11 @@ const nav = {
   skip() { S.skipped = true; save(); nav.tab('map'); },
   tab(t) { S.screen = t; render(); },
   home() { nav.tab('home'); },
+  tutorial() { runTutorial(TUTO, () => { S.tuto = true; save(); }); },
   check(k) { S.checks = { ...S.checks, [k]: !S.checks[k] }; save(); render(false); },
   reset() { if (!armed) { armed = true; nav.toast('한 번 더 누르면 모두 지워요'); setTimeout(() => (armed = false), 3000); return; }
-    armed = false; try { localStorage.removeItem(KEY); } catch { /* 없음 */ }
-    Object.assign(S, { p: { ...EMPTY }, done: false, skipped: false, saved: [], checks: {}, manual: null, tools: null, size: 59, region: 'seoul', screen: 'start' }); render(); nav.toast('모두 지웠어요'); },
+    armed = false; try { localStorage.removeItem(KEY); } catch { /* 없음 */ } clearFiles().catch(() => {});
+    Object.assign(S, { p: { ...EMPTY }, done: false, skipped: false, saved: [], checks: {}, reports: [], manual: null, tools: null, size: 59, region: 'seoul', screen: 'start' }); render(); nav.toast('모두 지웠어요'); },
   // 지도·단지 화면이 쓰는 함수
   budgetParts: parts,
   get budgetSource() { return S.done && !S.manual ? '내 숫자로 계산한 예산이에요. 막대를 움직여 바꿔 볼 수 있어요.' : '직접 정한 예산이에요. 내 숫자를 넣으면 정확히 계산해요.'; },
@@ -69,6 +81,7 @@ const nav = {
   openTools(p) { S.panel = p; S.screen = 'tools'; render(); }, setToolPanel(p) { S.panel = p; render(false); },
   setTool(g, k, v) { S.tools = { ...S.tools, [g]: { ...S.tools[g], [k]: v } }; render(false); }, resetTools(g) { S.tools = { ...S.tools, [g]: defaults()[g] }; render(false); },
 };
+Object.assign(nav, reportActions({ S, save, render, toast: nav.toast, go: () => { S.screen = 'report'; render(); } }));
 function defaults() {
   const p = S.p, mv = S.done && p.mode === 'move';
   return toolDefaults({ sellPrice: mv ? p.sale : 0, jeonse: mv ? p.debt : 0, secured: 0, stocks: S.done ? p.cash : 3e8, gym: 0, income: S.done ? p.income : 6e7, goal: budget() });
@@ -88,19 +101,20 @@ function render(top = true) {
   const up = () => window.scrollTo(0, top ? 0 : y);
   switch (S.screen) {
     case 'start': renderStart(root, { p: S.p }, nav); break;
-    case 'home': { const r = result(); renderHome(root, { p: S.p, r, budget: r ? r.max : 0, size: S.size, region: S.region, saved: S.saved, checks: S.checks, market }, nav); break; }
+    case 'home': { const r = result(); renderHome(root, { p: S.p, r, budget: r ? r.max : 0, size: S.size, region: S.region, saved: S.saved, checks: S.checks, reports: S.reports, market }, nav); break; }
     case 'map': renderMap(root, ex, nav); break;
     case 'gu': renderGu(root, ex, nav); break;
     case 'complex': { const c = COMPLEXES.find(x => x.id === S.cx); if (!c || c.price[S.size] == null) { S.screen = 'map'; return render(); } renderComplex(root, { ...ex, complex: c, gap: parts(c.price[S.size], S.size).gap }, nav);
       if (!S.done) { const h = root.querySelector('.hero'); if (h) { h.className = 'hero compact'; h.innerHTML = '<p class="hero-k">내 숫자를 넣으면</p><p class="hero-n sm">살 수 있는지 알려 드려요</p><button class="h-btn sub" data-go>숫자 넣기</button>'; h.querySelector('[data-go]').onclick = () => nav.start(); } } break; }
     case 'saved': renderSaved(root, { saved: S.saved, parts, hasBudget: S.done }, nav); break;
+    case 'report': renderReport(root, { st: S.rep, reports: S.reports, saved: S.saved.map(x => x.cid), size: S.size, parts: S.done ? parts : null }, nav); break;
     case 'market': renderMarket().then(up); break;
     case 'tools': S.tools = S.tools || defaults(); renderTools(root, { panel: S.panel, t: S.tools, only: ['loan', 'compare'] }, nav); break;
     default: renderInfo(root, { p: S.done ? S.p : EMPTY, canSave }, nav);
   }
   if (!S.done && S.screen === 'map') { const eq = root.querySelector('.budget .eq'), er = root.querySelector('.budget .eq-res'); if (eq) eq.remove(); if (er) er.remove(); const sp = root.querySelector('.budget .b-top span'); if (sp) sp.textContent = '이 가격까지 보기'; }
   if (!S.done && S.screen === 'gu') { const e = root.querySelector('.budget .b-top em'); if (e) e.remove(); }
-  const cur = { start: 'home', gu: 'map', complex: 'map', saved: 'map', tools: 'my' }[S.screen] || S.screen;
+  const cur = { start: 'home', gu: 'map', complex: 'map', saved: 'map', tools: 'my', report: 'home' }[S.screen] || S.screen;
   document.querySelectorAll('.h-nav [data-tab]').forEach(n => { const on = n.dataset.tab === cur; n.classList.toggle('active', on); on ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'); });
   up();
 }
@@ -109,4 +123,6 @@ document.getElementById('my-btn').onclick = () => nav.tab('my');
 document.querySelectorAll('.h-nav [data-tab]').forEach(b => (b.onclick = () => nav.tab(b.dataset.tab === 'home' && !S.done && !S.skipped ? 'start' : b.dataset.tab)));
 S.screen = S.done || S.skipped ? 'home' : 'start';
 render();
+appReady();
+if (!S.tuto && !S.done) afterSplash(() => nav.tutorial());
 summary('seoul').then(m => { market = m; if (S.screen === 'home') render(false); });

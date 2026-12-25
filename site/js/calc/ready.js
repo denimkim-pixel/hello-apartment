@@ -20,8 +20,15 @@ export function temperature(d, reg = 'seoul') {
   return { now: pts.at(-1), cold, first: cold[0], last: cold.at(-1) };
 }
 /** 점검 항목 판정. manual = 직접 체크, 나머지는 숫자로 계산 */
-export function judge({ g, st }) {
-  const max = Math.max(0, ...Object.values(st.notes.reduce((m, n) => ({ ...m, [n.k]: (m[n.k] || 0) + 1 }), {})));
+/** 보고서의 단지가 어느 추적 동네인지 */
+export function areaKey(r) {
+  const d = String(r.place || '').split(' ').pop(), code = String(r.cid || '').slice(0, 5);
+  if (d === '송도동') return 'incheon:송도';
+  if (d === '창곡동' || d === '학암동') return 'custom:위례';
+  return d.startsWith('당산동') ? 'custom:당산' : `dong:${code}:${d}`;
+}
+export function judge({ g, st, reports = [] }) {
+  const max = Math.max(0, ...Object.values([...st.notes, ...reports.map(r => ({ k: areaKey(r) }))].reduce((m, n) => ({ ...m, [n.k]: (m[n.k] || 0) + 1 }), {})));
   return { money: g.gap >= 0, pay: g.monthly > 0 && g.monthly <= st.maxPay, know: max >= 3, visits: max,
     income: !!st.checks.income, debt: !!st.checks.debt, ask: !!st.checks.ask, calm: !!st.checks.calm };
 }

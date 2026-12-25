@@ -12,11 +12,14 @@ import { renderOnboard, renderPrologue, renderRewind, renderChapter, PROFILE_DEF
 import { renderJourney, projection, STAGES } from './screens/journey.js';
 import { pickRungs, simulateLadder } from './calc/ladder.js';
 import { renderMap, renderGu, renderComplex } from './screens/explore.js';
-import { renderMe, applyLabels } from './screens/me.js';
+import { renderMe, applyLabels, findWatch } from './screens/me.js';
 import { renderMy } from './screens/my.js';
 import { renderTools, toolDefaults } from './screens/tools.js';
 import { renderCycle } from './screens/cycle.js';
 import { CMP_DEFAULT } from './screens/compare.js';
+import { renderReport, reportActions, REP_DEFAULT } from './screens/report.js';
+import { runTutorial, afterSplash, appReady } from './tutorial.js';
+import { clearFiles } from './photos.js';
 import { renderReady, READY_DEFAULT } from './screens/ready.js';
 import { renderRoad, ROAD_DEFAULT } from './screens/road.js';
 import { SCENARIOS, applyScnText, scenarioBuy, scenarioMax } from './calc/me.js';
@@ -32,10 +35,17 @@ const root = document.getElementById('app');
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ region: state.region, values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, dates: state.dates, checks: state.checks, budget: state.budget, budgetFrom: state.budgetFrom, size: state.size, mode: state.mode, me: state.me, meVer: ME_VER, tools: state.tools, cands: state.cands, scn: state.scn, road: state.road, ready: state.ready, cycleTab: state.cycleTab, cmp: { ...state.cmp, adding: false, q: '' } }));
+    localStorage.setItem(KEY, JSON.stringify({ region: state.region, values: state.saved, cart: state.cart, rooms: state.rooms, plan: state.plan, profile: state.profile, seen: state.seen, dates: state.dates, checks: state.checks, budget: state.budget, budgetFrom: state.budgetFrom, size: state.size, mode: state.mode, me: state.me, meVer: ME_VER, tools: state.tools, cands: state.cands, scn: state.scn, road: state.road, ready: state.ready, reports: state.reports, tuto: state.tuto, cycleTab: state.cycleTab, cmp: { ...state.cmp, adding: false, q: '' } }));
   } catch { /* 저장 불가 환경 */ }
 };
 
+const TUTO = [
+  { pose: 'hello', title: '안녕하세요, 홈이예요!', text: '갈아타기 준비를 옆에서 도와드릴게요. 어디에 뭐가 있는지만 짧게 알려 드려요.' },
+  { pose: 'happy', tab: 'home', title: '홈에서 로드맵과 준비 점검', text: '목표 집값까지 모자란 돈, 지켜볼 동네, 미리 정한 결정 기준을 한곳에서 봐요.' },
+  { pose: 'look', tab: 'map', title: '내집맵에서 단지 찾기', text: '예산 안 단지를 찾아 담고, 단지 화면에서 바로 임장 보고서를 써요.' },
+  { pose: 'note', tab: 'home', title: '임장 보고서', text: '시세는 자동으로 채워져요. 현장에서는 사진을 넣고 느낀 점만 누르세요.' },
+  { pose: 'hello', tab: 'my', title: '내 숫자는 MY에서', text: '숫자가 바뀌면 MY에서 고쳐 주세요. 이 사용법도 거기서 다시 볼 수 있어요.', go: '시작하기' },
+];
 const ME_VER = 3; // 개인 기본값이 바뀌면 올려서 예전 저장값을 버려요
 const stored = load();
 let canSave = true; try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); } catch { canSave = false; }
@@ -43,6 +53,7 @@ const state = {
   screen: 'me', // 앱을 열면 내 갈아타기 판 (7단계 여정은 일반용으로 숨김)
   me: { ...ME.v, ...(stored.meVer === ME_VER ? stored.me || {} : {}) }, scn: stored.scn || 'solo', game: false,
   tools: null, toolPanel: 'plan', cands: stored.cands || [],
+  tuto: !!stored.tuto, reports: stored.reports || [], rep: { ...REP_DEFAULT },
   ready: { ...READY_DEFAULT, ...(stored.ready || {}) },
   road: { ...ROAD_DEFAULT, ...(stored.road || {}) },
   cycleTab: stored.cycleTab || 'all', cmp: { ...CMP_DEFAULT, ...ME.cmp, ...(stored.cmp || {}), rank: { ...CMP_DEFAULT.rank, ...((stored.cmp || {}).rank || {}) } },
@@ -220,6 +231,7 @@ const nav = {
     render();
   },
   setScn(id) { state.scn = id; if (state.budgetFrom === 'scn') nav.syncScn(); save(); render(false); },
+  tutorial() { runTutorial(TUTO, () => { state.tuto = true; save(); }); },
   openReady() { state.screen = 'ready'; render(); },
   setReady(p) { state.ready = { ...state.ready, ...p }; save(); render(false); },
   delNote(id) { if (noteArmed !== id) { noteArmed = id; nav.toast('한 번 더 누르면 노트를 지워요'); return; } noteArmed = null; nav.setReady({ notes: state.ready.notes.filter(x => x.id !== id) }); },
@@ -235,7 +247,7 @@ const nav = {
   delCand(id) { state.cands = state.cands.filter(c => c.id !== id); save(); render(false); },
   toast(msg) { const t = document.getElementById('h-toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(hToastT); hToastT = setTimeout(() => t.classList.remove('show'), 2200); },
   exportData() {
-    const data = { app: 'hello-naejip', version: 2, savedAt: new Date().toISOString(), me: state.me, tools: state.tools, cands: state.cands, cart: state.cart, scn: state.scn, cmp: state.cmp, road: state.road, ready: state.ready };
+    const data = { app: 'hello-naejip', version: 2, savedAt: new Date().toISOString(), me: state.me, tools: state.tools, cands: state.cands, cart: state.cart, scn: state.scn, cmp: state.cmp, road: state.road, ready: state.ready, reports: state.reports };
     const text = JSON.stringify(data, null, 2);
     try {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'hello-naejip-backup.json';
@@ -245,15 +257,15 @@ const nav = {
   importData(text) {
     try {
       const d = JSON.parse(text); if (d.app !== 'hello-naejip' || !d.me) throw 0;
-      Object.assign(state, { me: { ...ME.v, ...d.me }, tools: d.tools || toolDefaults({ ...ME.v, ...d.me }), cands: Array.isArray(d.cands) ? d.cands.slice(0, 50) : [], cart: Array.isArray(d.cart) ? d.cart : state.cart, scn: d.scn || state.scn, road: { ...state.road, ...(d.road || {}) }, ready: { ...state.ready, ...(d.ready || {}) }, cmp: { ...state.cmp, ...(d.cmp || {}) } });
+      Object.assign(state, { me: { ...ME.v, ...d.me }, tools: d.tools || toolDefaults({ ...ME.v, ...d.me }), cands: Array.isArray(d.cands) ? d.cands.slice(0, 50) : [], cart: Array.isArray(d.cart) ? d.cart : state.cart, scn: d.scn || state.scn, road: { ...state.road, ...(d.road || {}) }, ready: { ...state.ready, ...(d.ready || {}) }, reports: Array.isArray(d.reports) ? d.reports : state.reports, cmp: { ...state.cmp, ...(d.cmp || {}) } });
       save(); render(false); nav.toast('백업을 불러왔어요');
     } catch { nav.toast('이 앱의 백업 파일이 아니에요'); }
   },
   resetAll() {
     if (!resetArmed) { resetArmed = true; nav.toast('한 번 더 누르면 모두 지워요'); setTimeout(() => (resetArmed = false), 3000); return; }
     resetArmed = false;
-    try { localStorage.removeItem(KEY); } catch { /* 저장 불가 */ }
-    Object.assign(state, { me: { ...ME.v }, cands: [], cart: [], scn: 'solo', ready: { ...READY_DEFAULT }, road: { ...ROAD_DEFAULT }, cmp: { ...CMP_DEFAULT, ...ME.cmp }, budget: null, budgetFrom: 'scn' });
+    try { localStorage.removeItem(KEY); } catch { /* 저장 불가 */ } clearFiles().catch(() => {});
+    Object.assign(state, { me: { ...ME.v }, cands: [], cart: [], scn: 'solo', reports: [], ready: { ...READY_DEFAULT }, road: { ...ROAD_DEFAULT }, cmp: { ...CMP_DEFAULT, ...ME.cmp }, budget: null, budgetFrom: 'scn' });
     state.tools = toolDefaults(state.me); nav.syncScn(); save(); render(); nav.toast('모두 지웠어요');
   },
   setMe(k, val) { state.me = { ...state.me, [k]: val }; if (state.budgetFrom === 'scn') nav.syncScn(); save(); render(false); },
@@ -338,6 +350,8 @@ const nav = {
   setSort(k) { state.sort = k; render(); },
 };
 
+Object.assign(nav, reportActions({ S: state, save, render, toast: m => nav.toast(m), go: () => { state.screen = 'report'; render(); } }));
+
 // 퀘스트 완료 알림
 const QLABEL = Object.fromEntries(STAGES.flatMap(st => st.quests.map(([k, label]) => [k, label])));
 let prevFlags = null, toastT, hToastT;
@@ -387,7 +401,8 @@ function render(top = true) {
     }
     case 'buy': case 'move': renderChecklist(root, { kind: state.screen, dates: state.dates, checks: state.checks, mode: state.profile ? state.profile.mode : 'afford' }, nav); break;
     case 'me': renderMe(root, { ME, v: state.me, scn: state.scn, cands: state.cands }, nav); break;
-    case 'ready': renderReady(root, { ME, v: state.me, road: state.road, st: state.ready }, nav); break;
+    case 'ready': renderReady(root, { ME, v: state.me, road: state.road, st: state.ready, reports: state.reports }, nav); break;
+    case 'report': renderReport(root, { st: state.rep, reports: state.reports, saved: [...state.cart.map(x => x.cid), ...findWatch(ME).map(w => w.c.id)].filter(Boolean), size: state.size, parts: budgetParts }, nav); break;
     case 'road': renderRoad(root, { ME, v: state.me, st: state.road, pins: state.ready.pins, ids: new Set(COMPLEXES.map(c => c.id)) }, nav); break;
     case 'my': renderMy(root, { ME, v: state.me, saved: canSave }, nav); break;
     case 'tools': renderTools(root, { panel: state.toolPanel, t: state.tools }, nav); break;
@@ -402,7 +417,7 @@ function render(top = true) {
     }
   }
   updateBadge();
-  const TAB = { me: 'home', tools: 'home', road: 'home', ready: 'home', map: 'map', gu: 'map', complex: 'map', cart: 'map', room: 'map', save: 'map', form: 'map', result: 'map', cycle: 'market' };
+  const TAB = { me: 'home', tools: 'home', road: 'home', ready: 'home', report: 'home', map: 'map', gu: 'map', complex: 'map', cart: 'map', room: 'map', save: 'map', form: 'map', result: 'map', cycle: 'market' };
   const cur = TAB[state.screen] || 'my';
   document.querySelectorAll('.h-nav [data-tab]').forEach(b => { const on = b.dataset.tab === cur; b.classList.toggle('active', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   const fab = document.getElementById('fab');
@@ -422,3 +437,5 @@ state.cart = state.cart.filter(x => !['first', 'end', 'dream'].includes(x.id));
 // 지도 예산은 기본으로 지금 고른 시나리오 기준
 if (!stored.budgetFrom || stored.budgetFrom === 'scn' || stored.meVer !== ME_VER) { state.budgetFrom = 'scn'; nav.syncScn(); save(); }
 render();
+appReady();
+if (!state.tuto) afterSplash(() => nav.tutorial());

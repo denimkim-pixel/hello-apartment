@@ -242,9 +242,11 @@ export function renderComplex(root, { budget, size, complex: c, gap, inCart }, n
         <p class="note">이름으로 검색해서 열려요. 같은 이름 단지가 여럿이면 동네를 확인하세요.</p></div>
       <div class="actions col">
         <button class="primary" data-act="cand">${has ? '✓ 담았어요 · 보러 가기' : '🛒 이 집 담기'}</button>
+        ${nav.writeReport ? '<button class="ghost" data-act="rep" style="min-height:50px;margin-top:8px">📝 임장 보고서 쓰기</button>' : ''}
       </div>
       ${sampleBanner}
     </section>`;
   root.querySelector('[data-act="gu"]').onclick = () => nav.openGu(c.gu);
+  const rep = root.querySelector('[data-act="rep"]'); if (rep) rep.onclick = () => nav.writeReport(c.id, size);
   root.querySelector('[data-act="cand"]').onclick = () => (has ? nav.openCart() : nav.toggleCart(c.id, true));
 }

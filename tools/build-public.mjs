@@ -5,7 +5,7 @@ const S = 'site', D = 'dist'; rmSync(D, { recursive: true, force: true });
 const put = f => { mkdirSync(dirname(join(D, f)), { recursive: true }); copyFileSync(join(S, f), join(D, f)); };
 const seen = new Set(), walk = f => { if (seen.has(f)) return; seen.add(f);
   for (const m of readFileSync(join(S, f), 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) walk(normalize(join(dirname(f), m[1]))); };
-walk('js/public.js');
+walk('js/public.js'); walk('js/splash.js');
 const bad = [...seen].filter(f => /data\/me|screens\/(road|ready|me|my)\.js|js\/app\.js/.test(f)); if (bad.length) throw Error('개인용 파일이 섞였어요: ' + bad);
 seen.forEach(put);
 ['seoul', 'gyeonggi', 'incheon', 'areas', 'cycle'].forEach(n => put(`js/data/real/${n}.json`));

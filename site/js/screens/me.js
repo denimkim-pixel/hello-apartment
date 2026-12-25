@@ -54,7 +54,8 @@ export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
     <section class="screen home">
       <div class="page-head"><h1>${esc(ME.name)}의<br>갈아타기 계획.</h1><p>내 자산에서 시작하는 서울 상급지 갈아타기</p></div>
       ${ME.road ? `<button class="road-entry" data-road><span class="h-chip">다음 집 로드맵 · 업그레이드 기준 ${won(goal)}</span><strong>${esc(ME.road.head)}</strong><small>부족한 돈 · 동네 추적 · 단지 · 일정</small><svg><use href="#i-chevron"/></svg></button>
-      <button class="road-entry thin" data-ready><strong>준비 점검</strong><small>결정 기준 체크 · 시장 온도 · 임장 노트</small><svg><use href="#i-chevron"/></svg></button>` : ''}
+      <button class="road-entry thin" data-ready><strong>준비 점검</strong><small>결정 기준 체크 · 시장 온도 · 임장 노트</small><svg><use href="#i-chevron"/></svg></button>
+      <button class="road-entry thin" data-rep><strong>임장 보고서</strong><small>시세 자동 입력 · 현장 평가 · 글로 공유</small><svg><use href="#i-chevron"/></svg></button>` : ''}
       <div class="scn-seg">${SCENARIOS.map(x => `<button class="${x.id === sc.id ? 'on' : ''}" data-pick="${x.id}">${x.icon} ${x.short}</button>`).join('')}</div>
 
       <article class="h-hero">
@@ -111,6 +112,7 @@ export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
   const $ = q => root.querySelectorAll(q);
   $('[data-pick]').forEach(b => (b.onclick = () => nav.setScn(b.dataset.pick)));
   $('[data-ready]').forEach(b => (b.onclick = () => nav.openReady()));
+  $('[data-rep]').forEach(b => (b.onclick = () => nav.openReports()));
   $('[data-road]').forEach(b => (b.onclick = () => nav.openRoad()));
   $('[data-scn]').forEach(b => (b.onclick = () => nav.useScenario(b.dataset.scn)));
   $('[data-tool]').forEach(b => (b.onclick = () => nav.openTools(b.dataset.tool)));
