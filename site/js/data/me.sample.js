@@ -11,6 +11,7 @@ export const ME = {
     gym: 0,                  // 사업체 정리 자금
     income: 6000 * MAN,      // 연소득(대출 심사용)
     sibCash: 0, sibIncome: 0,// 공동명의 상대
+    goal: 8 * EOK,           // 목표 집값
   },
   dates: [],
   watch: [],

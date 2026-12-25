@@ -1,7 +1,7 @@
 // 🏘 동네 비교 — 같은 단지·같은 면적 기준 지수로 동네끼리, 내 동네와 목표 동네의 격차를 봐요
 import { esc } from '../format.js';
 
-const COLORS = ['#FF8A65', '#4DD0A8', '#FFD54F', '#C792EA'];
+const COLORS = ['#C8553D', '#1B8A6B', '#B58B2A', '#7A5AA8'];
 const TYPE = { gu: '서울 구', si: '경기 시', life: '인천 생활권', dong: '동', custom: '묶음' };
 const SIZE = { all: '59+84㎡', 59: '59㎡', 84: '84㎡' };
 export const CMP_DEFAULT = {
@@ -155,7 +155,7 @@ export async function renderCompare(root, st, nav) {
   const hits = cmp.adding ? d.areas.filter(a => !sel.includes(a.k) && (!q || a.l.includes(q))).sort((a, b) => (q ? b.l.startsWith(q) - a.l.startsWith(q) : 0) || (a.ty === 'dong') - (b.ty === 'dong') || a.l.localeCompare(b.l)).slice(0, 40) : [];
 
   const gapSel = (key, val) => `<select data-g="${key}">${sel.map(k => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(BY[k].l)}</option>`).join('')}</select>`;
-  const gapChart = g ? chart([{ color: '#FFD54F', data: g.gap }], ends, ends[0], { fmt: v => `${(v / 100).toFixed(1)}`, ref: null, h: 170 }) : '';
+  const gapChart = g ? chart([{ color: '#B58B2A', data: g.gap }], ends, ends[0], { fmt: v => `${(v / 100).toFixed(1)}`, ref: null, h: 170 }) : '';
 
   root.querySelector('.cmp-body').innerHTML = `
     <div class="card verdict ${g && g.verdict ? g.verdict : ''}"><span class="vtag">${g && g.verdict ? { wide: '↔ 벌어지는 중', narrow: '→← 좁혀지는 중', same: '＝ 비슷' }[g.verdict] : '격차'}</span><p>${head}</p>

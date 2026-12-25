@@ -3,7 +3,7 @@ import { esc } from '../format.js';
 import { renderCompare } from './compare.js';
 
 const REG = { seoul: '서울', gyeonggi: '경기', incheon: '인천' };
-const COL = { seoul: '#7FB8FF', gyeonggi: '#8FD6B0', incheon: '#F0A6CA' };
+const COL = { seoul: '#C8553D', gyeonggi: '#1B8A6B', incheon: '#B58B2A' };
 
 // 기준금리 변경 (적용 월) — 2026년은 7월 2.75%, 8월 3.00%, 10·11월 동결
 const RATE_CHG = [['2017-01', 1.25], ['2017-11', 1.5], ['2018-11', 1.75], ['2019-07', 1.5], ['2019-10', 1.25], ['2020-03', 0.75], ['2020-05', 0.5],
@@ -15,7 +15,7 @@ const YRS = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 const KB = { 서울: [4.9, 5.3, 5.8, 6.4, 6.8, 8.0, 9.1, 9.2, 9.0, 9.6, 11.2], 수도권: [3.7, 3.9, 4.2, 4.4, 4.7, 5.5, 6.5, 6.4, 6.2, 6.4, 7.1],
   경기: [3.1, 3.2, 3.3, 3.4, 3.5, 4.2, 5.2, 5.1, 4.9, 5.0, 5.3], 인천: [2.1, 2.2, 2.3, 2.3, 2.3, 2.6, 3.3, 3.4, 3.3, 3.4, 3.4] };
 const M2 = [2250, 2396, 2551, 2725.5, 2944, 3242, 3653.4, 3803.4, 3920.9, 4203.6, 4560.6];
-const KBC = { 서울: '#7FB8FF', 수도권: '#FFB37A', 경기: '#8FD6B0', 인천: '#F0A6CA' };
+const KBC = { 서울: '#C8553D', 수도권: '#B58B2A', 경기: '#1B8A6B', 인천: '#7A5AA8' };
 
 let DATA = null;
 async function load() {
@@ -98,7 +98,7 @@ function bindTabs(root, nav) { root.querySelectorAll('[data-ctab]').forEach(b =>
 export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp }, nav) {
   if (tab === 'cmp') {
     if (!root.querySelector('.screen.cmp')) {
-      root.innerHTML = `<section class="screen cycle cmp"><h2>🏘 동네 비교</h2>${tabBar('cmp')}<div class="cmp-body"><p class="note center">불러오는 중…</p></div></section>`;
+      root.innerHTML = `<section class="screen cycle cmp"><div class="page-head"><h1>Mr.부동산</h1><p>내 동네와 가고 싶은 동네, 격차가 벌어지나 좁혀지나</p></div>${tabBar('cmp')}<div class="cmp-body"><p class="note center">불러오는 중…</p></div></section>`;
       bindTabs(root, nav);
     }
     await renderCompare(root, cmp, nav);
@@ -128,7 +128,7 @@ export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp }, nav
 
   root.innerHTML = `
     <section class="screen cycle">
-      <h2>🔄 부동산 시장 사이클</h2>
+      <div class="page-head"><h1>Mr.부동산</h1><p>거래량·가격·금리로 지금 시장이 어디쯤인지</p></div>
       ${tabBar('all')}
       <div class="seg rtabs">${Object.entries(REG).map(([k, l]) => `<button class="${k === reg ? 'on' : ''}" data-reg="${k}">${l}</button>`).join('')}</div>
 
@@ -160,12 +160,12 @@ export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp }, nav
         <p class="note">점선 = 10년 평균. 신고가가 평균의 1.5배를 넘으면 매수 심리가 뜨거운 구간, 평균의 절반 아래면 식은 구간이에요.</p></div>
 
       <div class="card"><h3>④ 기준금리 <small>한국은행 · %</small></h3>
-        ${lineChart([{ data: rate, color: '#FFE28A', w: 2.5 }], M, { step: true, unit: '%', fmt: v => v.toFixed(1) })}
+        ${lineChart([{ data: rate, color: '#24684d', w: 2.5 }], M, { step: true, unit: '%', fmt: v => v.toFixed(1) })}
         <p class="note">금리가 내려가기 시작하면 6~12개월 뒤 거래가 살아나는 경우가 많았어요(2019·2020, 2024~25). 2026년 7·8월 연속 인상으로 3.00%.</p></div>
 
       <div class="card"><h3>⑤ 통화량(M2) vs 집값 <small>2016.1 = 100 · 연 1회</small></h3>
-        ${legend([...Object.keys(KB).map(k => [k, KBC[k]]), ['M2', '#E8EDF5', true]])}
-        ${lineChart([...Object.entries(KB).map(([k, v]) => ({ data: v.map(x => (x / v[0]) * 100), color: KBC[k], w: 2 })), { data: m2i, color: '#E8EDF5', w: 3.5, dash: '7 5' }], YRS.map(String), { ref: 100 })}
+        ${legend([...Object.keys(KB).map(k => [k, KBC[k]]), ['M2', '#223b31', true]])}
+        ${lineChart([...Object.entries(KB).map(([k, v]) => ({ data: v.map(x => (x / v[0]) * 100), color: KBC[k], w: 2 })), { data: m2i, color: '#223b31', w: 3.5, dash: '7 5' }], YRS.map(String), { ref: 100 })}
         <h4>M2 대비 집값 (지역 지수 ÷ M2 지수 × 100)</h4>
         ${lineChart(Object.entries(KB).map(([k, v]) => ({ data: v.map((x, i) => (x / v[0]) * 100 / m2i[i] * 100), color: KBC[k], w: 2 })), YRS.map(String), { ref: 100, h: 150 })}
         <p class="note">100 위 = 돈 풀린 것보다 더 오름(비싸짐), 아래 = 덜 오름. 2026년 서울 113 · 수도권 95 · 경기 84 · 인천 80. KB 전체 주택 평균가(매년 1월)와 한국은행 M2(2026년은 구M2) 기준, 매미님이 준 숫자.</p></div>
@@ -180,6 +180,10 @@ export async function renderCycle(root, { reg = 'seoul', tab = 'all', cmp }, nav
         </ul>
         <p class="note">입주·미분양·부담지수는 한국부동산원·국토부·주택금융공사 자료라 키를 따로 받아야 해요.</p></div>
 
+      <div class="card h-links"><h3>공식 정보 확인</h3>
+        <div class="h-list-row"><a href="https://rt.molit.go.kr/" target="_blank" rel="noopener">국토교통부 실거래가 공개시스템</a><small>실거래가격 조회</small></div>
+        <div class="h-list-row"><a href="https://www.reb.or.kr/r-one/" target="_blank" rel="noopener">한국부동산원 부동산통계정보</a><small>주택가격·전세가격·미분양 통계</small></div>
+        <div class="h-list-row"><a href="https://www.bok.or.kr/" target="_blank" rel="noopener">한국은행</a><small>기준금리·M2 등 경제지표</small></div></div>
       <p class="source">출처: 국토교통부 아파트매매 실거래가(해제 제외, ${esc(d.asOf)}까지 · 최근 달은 신고 기한 30일 때문에 덜 집계) · 기준금리 한국은행 · KB·M2는 매미님 제공 숫자</p>
     </section>`;
   root.querySelectorAll('[data-reg]').forEach(b => (b.onclick = () => nav.setCycleReg(b.dataset.reg)));

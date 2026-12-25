@@ -61,7 +61,7 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
 
   root.innerHTML = `
     <section class="screen explore">
-      <h2>🗺 내 돈으로 갈 수 있는 ${R.label}</h2>
+      <div class="page-head h-row"><div><h1>내집맵</h1><p>내 돈으로 갈 수 있는 ${R.label}</p></div><button class="circle-button cartb" data-cart aria-label="장바구니"><svg><use href="#i-cart"/></svg>${nav.cartN ? `<i>${nav.cartN}</i>` : ''}</button></div>
       <div class="seg rtabs">${Object.entries(REGIONS).map(([k, r]) => `<button class="${k === region ? 'on' : ''}" data-region="${k}">${r.label}</button>`).join('')}</div>
       ${budgetBar(budget, size, nav)}
       <div class="headline">${head}</div>
@@ -75,6 +75,7 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
   root.querySelectorAll('[data-gu]').forEach(b => (b.onclick = () => nav.openGu(b.dataset.gu)));
   root.querySelectorAll('[data-region]').forEach(b => (b.onclick = () => nav.setRegion(b.dataset.region)));
   root.querySelector('[data-all]').onclick = () => nav.openGu(`${region}:*`);
+  root.querySelector('[data-cart]').onclick = () => nav.openCart();
 }
 
 // 작은 추세선

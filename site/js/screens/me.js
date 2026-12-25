@@ -1,10 +1,9 @@
-// 🙋 내 갈아타기 판 — 내 집·숫자·시나리오·관심 단지·일정을 한 화면에
+// 🏠 홈 — 내 갈아타기 판: 시나리오 요약(히어로) · 도구 · 내 집 · 관심 단지 · 내 일정
 import { SCENARIOS, saleNet, scenarioMax, scenarioBuy } from '../calc/me.js';
 import { COMPLEXES } from '../data/homes.js';
 import { won, esc } from '../format.js';
-import { EOK } from '../rules-2026.js';
 
-const FIELDS = [
+export const ME_FIELDS = [
   ['sellPrice', '개봉 예상 매도가', '억'],
   ['jeonse', '돌려줄 전세금', '억'],
   ['secured', '튼튼론 잔액 (개봉 담보)', '억'],
@@ -13,91 +12,112 @@ const FIELDS = [
   ['income', '내 연소득 (대출 심사용)', '만'],
   ['sibCash', '동생이 넣을 돈', '억'],
   ['sibIncome', '동생 연소득', '만'],
+  ['goal', '목표 집값', '억'],
 ];
-const toIn = (v, u) => (u === '억' ? +(v / EOK).toFixed(2) : Math.round(v / 1e4));
-const fromIn = (x, u) => (u === '억' ? x * EOK : x * 1e4);
 
 export function findWatch(ME) {
   return ME.watch.map(([n, d, memo]) => ({ c: COMPLEXES.find(x => x.name === n && x.dong === d), n, memo })).filter(w => w.c);
 }
+const SHORT = { solo: '혼자', sib: '동생과', inc: '부평·계양', home: '개봉 입주' };
 
-export function renderMe(root, { ME, v, scn }, nav) {
+export function renderMe(root, { ME, v, scn, cands = [] }, nav) {
   const s = saleNet(v);
-  const active = SCENARIOS.find(x => x.id === scn);
-  const need = new Set(ME.need || []);
-
-  const cards = SCENARIOS.map(sc => {
-    const cash = sc.cash(v);
-    let main;
-    if (sc.region) {
-      const max = scenarioMax(sc, v);
-      const b = scenarioBuy(sc, v, max, sc.size);
-      main = `<div class="sc-num"><span>${sc.size}㎡ 기준 살 수 있는 집값</span><b>${won(max)}</b>
-        <small>현금 ${won(cash)} + 대출 ${won(b.loan)} − 부대비용 ${won(b.costs)}</small></div>
-        <button class="${sc.id === scn ? 'primary' : 'ghost'} sc-go" data-scn="${sc.id}">🗺 ${sc.region === 'seoul' ? '서울' : '인천'} 지도에서 보기</button>`;
-    } else {
-      const back = ME.home.jeonseNow || v.jeonse, lack = back - cash;
-      main = `<div class="sc-num"><span>필요한 현금 (전세금 반환)</span><b>${won(back)}</b>
-        <small>${lack > 0 ? `주식 넣을 돈보다 ${won(lack)} 더 필요` : '주식 넣을 돈으로 가능'}</small></div>`;
-    }
-    return `<div class="card sc ${sc.id === scn ? 'on' : ''}">
-      <div class="sc-head"><span class="sc-ic">${sc.icon}</span><div><b>${sc.title}</b><small>${sc.when}</small></div></div>
-      ${main}
-      <ul class="pc">${sc.pros.map(t => `<li class="p">${esc(t)}</li>`).join('')}${sc.cons.map(t => `<li class="c">${esc(t)}</li>`).join('')}</ul>
-    </div>`;
-  }).join('');
-
-  const budget = active && active.region ? scenarioMax(active, v) : null;
+  const sc = SCENARIOS.find(x => x.id === scn) || SCENARIOS[0];
+  const goal = v.goal || ME.v.goal;
+  const need = (ME.need || []).filter(k => k in v);
+  let hero;
+  if (sc.region) {
+    const max = scenarioMax(sc, v), b = scenarioBuy(sc, v, max, sc.size), prog = Math.min(100, Math.round(max / goal * 100));
+    hero = { amount: won(max) + '원', sub: `${sc.size}㎡ 기준 살 수 있는 집값`, prog, ringLabel: '목표 대비',
+      m1: ['현금 (이 시나리오)', won(b.cash) + '원'], m2: ['예상 대출', won(b.loan) + '원'],
+      btn: `<button class="h-btn" data-scn="${sc.id}">이 예산으로 ${sc.region === 'seoul' ? '서울' : '인천'} 지도 보기 <svg><use href="#i-chevron"/></svg></button>`, max };
+  } else {
+    const back = ME.home.jeonseNow || v.jeonse, prog = Math.min(100, Math.round(v.stocks / back * 100));
+    hero = { amount: won(back) + '원', sub: '필요한 현금 (전세금 반환)', prog, ringLabel: '준비율',
+      m1: ['주식에서 넣을 돈', won(v.stocks) + '원'], m2: ['부족', back > v.stocks ? won(back - v.stocks) + '원' : '없음'],
+      btn: `<button class="h-btn" data-tab="my">MY에서 숫자 고치기 <svg><use href="#i-chevron"/></svg></button>` };
+  }
+  const budget = hero.max;
   const watch = findWatch(ME).map(({ c, memo }) => {
-    const size = c.price[59] != null && (!active || active.size === 59 || c.price[84] == null) ? 59 : 84;
-    const p = c.price[size];
-    const f = budget == null ? '' : p <= budget ? 'in' : p <= budget * 1.1 ? 'near' : 'out';
-    return `<div class="w-row ${f}" data-cx="${c.id}" data-size="${size}" role="button" tabindex="0">
-      <div><b>${esc(c.name)}</b><small>${esc(c.dong)} · ${c.year}년 · ${size}㎡${memo ? ' · ' + esc(memo) : ''}</small></div>
-      <div class="w-p"><b>${won(p)}</b>${budget != null ? `<em>${p <= budget ? `${won(budget - p)} 여유` : `${won(p - budget)} 부족`}</em>` : ''}</div></div>`;
+    const size = c.price[sc.size || 59] != null ? (sc.size || 59) : c.price[59] != null ? 59 : 84;
+    const p = c.price[size], over = budget != null ? p - budget : null;
+    return `<div class="h-list-row cand" data-cx="${c.id}" data-size="${size}" role="button" tabindex="0">
+      <div class="details"><strong>${esc(c.name)}</strong><small>${esc(c.dong)} · ${size}㎡${memo ? ' · ' + esc(memo) : ''}${over != null ? ` · ${over <= 0 ? '예산 안' : won(over) + ' 초과'}` : ''}</small></div>
+      <div class="price">${won(p)}</div></div>`;
   }).join('');
+  const mine = cands.map(c => `<div class="h-list-row cand"><div class="details"><strong>${esc(c.name)}</strong><small>${esc(c.memo || '직접 추가')}${budget != null ? ` · ${c.price <= budget ? '예산 안' : won(c.price - budget) + ' 초과'}` : ''}</small></div>
+      <div class="price">${won(c.price)}</div><button class="circle-button" data-del="${esc(c.id)}" aria-label="${esc(c.name)} 삭제"><svg><use href="#i-trash"/></svg></button></div>`).join('');
+  const ym = new Date().toISOString().slice(0, 7);
+  const dates = [...ME.dates].sort((a, b) => a[0].localeCompare(b[0]));
 
   root.innerHTML = `
-    <section class="screen me">
-      <h2>🙋 ${esc(ME.name)} 갈아타기 판</h2>
+    <section class="screen home">
+      <div class="page-head"><h1>${esc(ME.name)}의<br>갈아타기 계획.</h1><p>내 자산에서 시작하는 서울 상급지 갈아타기</p></div>
+      <div class="scn-seg">${SCENARIOS.map(x => `<button class="${x.id === sc.id ? 'on' : ''}" data-pick="${x.id}">${x.icon} ${SHORT[x.id] || x.title}</button>`).join('')}</div>
 
-      <div class="card mine">
-        <h3>🏢 지금 내 집</h3>
-        <div class="mine-top"><b>${esc(ME.home.name)}</b><span>${ME.home.area}㎡ · 최근 실거래 ${won(ME.home.lastDeal)} (${ME.home.lastDealYm})</span></div>
-        ${ME.home.note ? `<p class="note">${esc(ME.home.note)}</p>` : ''}
-        <div class="sale">
-          <div><span>팔면</span><b>${won(v.sellPrice)}</b></div><i>−</i>
-          <div><span>전세금</span><b>${won(v.jeonse)}</b></div><i>−</i>
-          <div><span>튼튼론</span><b>${v.secured ? won(v.secured) : '?'}</b></div><i>=</i>
-          <div class="res"><span>손에 남는 돈</span><b>${won(s.net)}</b></div>
-        </div>
-        <p class="note">중개보수 ${won(s.fee)} 뺐어요 · 1주택 비과세 가정${s.overTax ? ' · 12억 넘는 부분은 양도세가 있어요' : ''}${v.sellPrice > ME.home.lastDeal * 1.1 ? ` · 최근 실거래(${won(ME.home.lastDeal)})보다 높게 잡혀 있어요` : ''}</p>
+      <article class="h-hero">
+        <div class="h-hero-top"><div><p>${esc(sc.when)}</p><h2>${esc(sc.title)}</h2></div><span class="h-chip">목표 ${won(goal)}</span></div>
+        <div class="h-hero-main"><div><div class="h-amount">${hero.amount}</div><p>${hero.sub}</p></div>
+          <div class="ring" style="--progress:${hero.prog}%"><div class="ring-inner"><strong>${hero.prog}%</strong><small>${hero.ringLabel}</small></div></div></div>
+        <div class="h-hero-metrics"><div><span>${hero.m1[0]}</span><strong>${hero.m1[1]}</strong></div><div><span>${hero.m2[0]}</span><strong>${hero.m2[1]}</strong></div></div>
+        ${hero.btn}
+      </article>
+      <div class="card"><div class="h-steps">${sc.pros.map(t => `<div class="h-step"><span class="h-step-i">좋은 점</span><div><strong>${esc(t)}</strong></div></div>`).join('')}
+        ${sc.cons.map(t => `<div class="h-step"><span class="h-step-i" style="background:#fff3e8;color:#8a4b22">걸리는 점</span><div><strong>${esc(t)}</strong></div></div>`).join('')}</div>
+        ${need.length ? `<div class="h-notice warn">튼튼론 잔액·주식 투입액·연소득·동생 몫은 아직 가정값이에요. MY에서 실제 숫자로 바꾸면 다시 계산돼요.</div>` : ''}</div>
+
+      <div class="section-top"><h2>내집마련 도구</h2></div>
+      <div class="h-grid2">
+        <button class="h-tile" data-tool="plan"><span class="h-tile-icon"><svg><use href="#i-flag"/></svg></span><strong>구매 가능 금액</strong><small>현금·소득·대출 규칙</small></button>
+        <button class="h-tile" data-tool="loan"><span class="h-tile-icon"><svg><use href="#i-calc"/></svg></span><strong>대출 계산기</strong><small>금리별 월 상환액</small></button>
+        <button class="h-tile" data-tool="compare"><span class="h-tile-icon"><svg><use href="#i-wallet"/></svg></span><strong>전세 vs 매매</strong><small>미래 순자산 비교</small></button>
+        <button class="h-tile" data-tool="move"><span class="h-tile-icon"><svg><use href="#i-swap"/></svg></span><strong>갈아타기</strong><small>매도·매수 자금 흐름</small></button>
       </div>
 
-      <details class="card nums" ${need.size ? 'open' : ''}>
-        <summary>✏️ 내 숫자 고치기 ${need.size ? '<em>가정값 있음</em>' : ''}</summary>
-        <div class="fields">${FIELDS.map(([k, label, u]) => `<label class="${need.has(k) ? 'need' : ''}"><span>${label}${need.has(k) ? ' <i>확인</i>' : ''}</span>
-          <div><input type="number" inputmode="decimal" step="${u === '억' ? '0.1' : '100'}" value="${toIn(v[k], u)}" data-k="${k}" data-u="${u}"><em>${u === '억' ? '억' : '만원'}</em></div></label>`).join('')}</div>
-        <p class="note">"확인" 표시는 제가 가정한 값이에요. 실제 숫자로 바꾸면 아래가 다 다시 계산돼요.</p>
-      </details>
+      <div class="section-top"><h2>지금 내 집</h2></div>
+      <div class="card">
+        <div class="h-row"><div><strong style="font-size:18px">${esc(ME.home.name)}</strong><p class="note" style="margin:2px 0 0">${ME.home.area}㎡ · 최근 실거래 ${won(ME.home.lastDeal)} (${ME.home.lastDealYm})</p></div></div>
+        <div class="h-grid2" style="margin-top:12px">
+          <div class="h-metric"><small>팔면 (예상)</small><strong>${won(v.sellPrice)}</strong></div>
+          <div class="h-metric"><small>돌려줄 전세금</small><strong>${won(v.jeonse)}</strong></div>
+          <div class="h-metric"><small>튼튼론</small><strong>${v.secured ? won(v.secured) : '입력 필요'}</strong></div>
+          <div class="h-metric pos"><small>손에 남는 돈</small><strong>${won(s.net)}</strong></div>
+        </div>
+        <p class="h-muted" style="margin:10px 0 0">중개보수 ${won(s.fee)} 뺐어요 · 1주택 비과세 가정${s.overTax ? ' · 12억 넘는 부분은 양도세가 있어요' : ''}${ME.home.note ? ' · ' + esc(ME.home.note) : ''}</p>
+      </div>
 
-      <button class="ghost allbtn" data-act="cycle">🔄 지금 시장은 어디쯤? · 시장 사이클 보기</button>
-      <h3 class="sec">🧭 갈아타기 시나리오</h3>
-      ${cards}
-      <p class="note">대출은 금리 4.5%·30년, 서울은 규제지역(LTV 40%·15억 이하 6억 한도·DSR 40%) 기준 · 인천 2주택은 LTV 60% 가정 · 세금·대출은 세무사·은행 확인 필수</p>
+      <div class="h-grid2">
+        <button class="h-tile" data-go="cycle"><span class="h-tile-icon"><svg><use href="#i-cycle"/></svg></span><strong>지금 시장은?</strong><small>서울·경기·인천 국면</small></button>
+        <button class="h-tile" data-go="cmp"><span class="h-tile-icon"><svg><use href="#i-chart"/></svg></span><strong>동네 격차</strong><small>개봉동 ↔ 목표 동네</small></button>
+      </div>
 
-      <div class="card"><h3>⭐ 관심 단지 ${active && budget ? `<small>· ${esc(active.title)} 예산 ${won(budget)} 기준</small>` : ''}</h3>
-        <div class="wlist">${watch}</div></div>
+      <div class="section-top"><h2>관심 단지</h2><span class="h-chip" style="background:var(--light);color:var(--green)">${budget != null ? '예산 ' + won(budget) : '실거래 시세'}</span></div>
+      <div class="card">${watch}${mine}
+        <form class="h-form" data-form style="margin-top:14px">
+          <div class="h-field full"><label for="c-name">직접 추가 · 단지 또는 동네 이름</label><input id="c-name" type="text" maxlength="40" placeholder="예: 목동 7단지" autocomplete="off" required></div>
+          <div class="h-field"><label for="c-price">가격</label><div class="h-ctl"><input id="c-price" type="number" inputmode="decimal" step="0.1" placeholder="12.5" required><span class="unit">억원</span></div></div>
+          <div class="h-field"><label for="c-memo">메모</label><input id="c-memo" type="text" maxlength="30" placeholder="59㎡, 호가" autocomplete="off"></div>
+          <button class="h-btn" style="grid-column:1/-1" type="submit"><svg><use href="#i-plus"/></svg>관심 단지 추가</button>
+        </form>
+        <p class="h-muted" style="margin:10px 0 0">위 목록은 국토교통부 실거래 최근 12개월 중간값 · 직접 추가한 건 입력한 가격</p></div>
 
-      <div class="card"><h3>📅 내 일정</h3>
-        <ol class="tl">${ME.dates.map(([d, t]) => `<li><b>${d.replace('-', '.')}</b><span>${esc(t)}</span></li>`).join('')}</ol></div>
-
-      <p class="center"><button class="link" data-act="game">일반용 7단계 여정 보기 ›</button></p>
+      <div class="section-top"><h2>내 일정</h2></div>
+      <div class="card"><div class="h-steps">${dates.map(([d, t]) => `<div class="h-step ${d < ym ? 'past' : ''}"><span class="h-step-i">${d.replace('-', '.')}</span><div><strong>${esc(t)}</strong></div></div>`).join('')}</div></div>
+      <p class="h-muted">개인 숫자는 이 앱 안에만 저장돼요. 계산 결과는 계획용 참고치이며 실제 대출 승인·세금은 은행·세무사 확인이 필요해요.</p>
     </section>`;
 
-  root.querySelectorAll('[data-k]').forEach(i => (i.onchange = () => nav.setMe(i.dataset.k, fromIn(+i.value || 0, i.dataset.u))));
-  root.querySelectorAll('[data-scn]').forEach(b => (b.onclick = () => nav.useScenario(b.dataset.scn)));
-  root.querySelectorAll('[data-cx]').forEach(r => (r.onclick = () => nav.openWatch(r.dataset.cx, +r.dataset.size)));
-  root.querySelector('[data-act="cycle"]').onclick = () => nav.openCycle();
-  root.querySelector('[data-act="game"]').onclick = () => nav.journey();
+  const $ = q => root.querySelectorAll(q);
+  $('[data-pick]').forEach(b => (b.onclick = () => nav.setScn(b.dataset.pick)));
+  $('[data-scn]').forEach(b => (b.onclick = () => nav.useScenario(b.dataset.scn)));
+  $('[data-tool]').forEach(b => (b.onclick = () => nav.openTools(b.dataset.tool)));
+  $('[data-tab]').forEach(b => (b.onclick = () => nav.tab(b.dataset.tab)));
+  $('[data-go]').forEach(b => (b.onclick = () => nav.openCycle(b.dataset.go === 'cmp' ? 'cmp' : 'all')));
+  $('[data-cx]').forEach(r => (r.onclick = () => nav.openWatch(r.dataset.cx, +r.dataset.size)));
+  $('[data-del]').forEach(b => (b.onclick = () => nav.delCand(b.dataset.del)));
+  root.querySelector('[data-form]').onsubmit = e => {
+    e.preventDefault();
+    const name = root.querySelector('#c-name').value.trim(), price = +root.querySelector('#c-price').value, memo = root.querySelector('#c-memo').value.trim();
+    if (!name || !(price > 0)) return nav.toast('이름과 가격을 넣어 주세요');
+    nav.addCand({ name, price: Math.round(price * 1e8), memo });
+  };
 }

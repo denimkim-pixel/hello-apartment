@@ -20,7 +20,7 @@ function loanNonReg(price, income) {
 }
 
 export const SCENARIOS = [
-  { id: 'solo', icon: '🧍', title: '혼자 갈아타기', when: '2029년 초 · 개봉 전세 만기',
+  { id: 'solo', icon: '🧍', title: '혼자 갈아타기', when: '2029년 1월 · 개봉 전세 만기',
     region: 'seoul', size: 59,
     cash: v => saleNet(v).net + v.stocks + v.gym,
     income: v => v.income, reg: true,
@@ -38,11 +38,11 @@ export const SCENARIOS = [
     income: v => v.income, reg: false,
     pros: ['살 집이 생기고 개봉은 계속 보유', '경매로 사면 시세보다 싸게'],
     cons: ['2주택이 됨 → 개봉 비과세는 일시적 2주택 기한 안에 팔아야 유지', '주식 투자금이 줄어듦', '세무사 확인 필수'] },
-  { id: 'home', icon: '🔑', title: '개봉에 직접 들어가 살기', when: '2027년 2월 · 재계약 대신',
+  { id: 'home', icon: '🔑', title: '개봉에 직접 들어가 살기', when: '2029년 1월 · 전세 만기 후',
     region: null,
     cash: v => v.stocks,
     pros: ['월세 0 · 이사 끝', '튼튼론 그대로 유지'],
-    cons: ['전세금 4.4억을 주식에서 빼야 함', '올해 이사했는데 또 이사'] },
+    cons: ['전세금 4.4억을 주식에서 빼거나 주식담보대출로', '2029년 1월 전까지는 묵시적 갱신이라 입주 불가'] },
 ];
 
 /** 시나리오가 특정 가격의 집을 살 때 */
