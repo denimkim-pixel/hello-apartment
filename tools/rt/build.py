@@ -42,14 +42,18 @@ for region, areas in regions.items():
                 if not recent: continue
                 out[f'p{b}']=int(statistics.median(recent)); out[f'h{b}']=hist
                 (p84s if b==84 else p59s).append(out[f'p{b}']); ok=True
-            if ok and len(ts)>=20 and out['t3']>=5:
+            # 거래가 적은 단지: 사는 집을 찾을 수 있게 넣되 few 표시를 달고, 동네 중간값에는 쓰지 않아요
+            rec=sum(1 for t in ts if t[0] and months_ago(t[2],t[3])<24); main=len(ts)>=20 and out['t3']>=5
+            if ok and not main and rec>=(1 if out['y']>=2015 else 2):
+                z=max((t[2],t[3]) for t in ts if t[0]); out['few']=1; out['l']=f'{z[0]}-{z[1]:02d}'
+            if ok and (main or 'few' in out):
                 # 단위: 백만원
                 for b in (59,84):
                     if f'p{b}' in out:
                         out[f'p{b}']=round(out[f'p{b}']/100); out[f'h{b}']=[None if v is None else round(v/1000) for v in out[f'h{b}']]
                 cxs.append({**out,'g':SPLIT.get(name,{}).get(out['d'],'간석·만수' if name=='남동' else name)})
     for name in sorted({c['g'] for c in cxs}):
-        mine=[c for c in cxs if c['g']==name]
+        mine=[c for c in cxs if c['g']==name and 'few' not in c]
         def wmed(key):
             pts=sorted((c[key], max(1,c['t3'])) for c in mine if key in c)
             if not pts: return None

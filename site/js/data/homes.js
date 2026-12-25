@@ -35,7 +35,7 @@ if (!real) {
   }));
   const won = v => (v == null ? null : v * MAN);
   COMPLEXES_ = keys.flatMap((r, i) => loaded[i].cx.map(c => ({
-    id: c.id, gu: `${r}:${c.g}`, guName: c.g, name: c.n, dong: c.d, year: c.y, t3: c.t3,
+    id: c.id, gu: `${r}:${c.g}`, guName: c.g, name: c.n, dong: c.d, year: c.y, t3: c.t3, few: !!c.few, last: c.l || null,
     price: { 59: won(c.p59), 84: won(c.p84) },
     hist: { 59: (c.h59 || []).map(v => (v == null ? null : v * HU)), 84: (c.h84 || []).map(v => (v == null ? null : v * HU)) },
   })));
@@ -47,6 +47,10 @@ export const ALL_TILES = Object.values(REGIONS).flatMap(r => r.tiles);
 export const tileByKey = k => ALL_TILES.find(t => t.key === k) || ALL_TILES.find(t => t.name === k);
 export const guComplexes = key => COMPLEXES.filter(c => c.gu === key);
 
+/** 첫 거래가 있는 해의 순서. 그 전은 '없던 집'이라 그리지도 비교하지도 않아요 */
+export const since = raw => Math.max(0, (raw || []).findIndex(v => v != null));
+/** 거래가 적은 집에 붙이는 안내 */
+export const fewNote = c => (c.few ? `거래가 적은 집이에요(최근 3년 ${c.t3}건, 마지막 ${+c.last.slice(0, 4)}년 ${+c.last.slice(5)}월). 시세가 실제와 다를 수 있어요.` : '');
 // 빈 해(거래 없음)는 앞뒤 값으로 채워 선을 그려요
 export function filled(hist) {
   const h = [...(hist || [])];

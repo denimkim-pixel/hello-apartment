@@ -1,5 +1,6 @@
 // 탐색: 실제 경계 지도 → 구 안 동네 지도 → 구별 단지 → 단지 상세. 모든 색은 "내 예산" 기준.
-import { REGIONS, tileByKey, guComplexes, COMPLEXES, YEARS, IS_SAMPLE, AS_OF, filled } from '../data/homes.js';
+import { since, fewNote, REGIONS, tileByKey, guComplexes, COMPLEXES, YEARS, IS_SAMPLE, AS_OF, filled } from '../data/homes.js';
+import { findHomes } from '../search.js';
 import { won, pct, esc } from '../format.js';
 import { say } from '../mascot.js';
 import { realMap } from '../realmap.js';
@@ -8,7 +9,7 @@ import { EOK } from '../rules-2026.js';
 const fit = (price, budget) => (price == null ? 'none' : price <= budget ? 'in' : price <= budget * 1.1 ? 'near' : 'out');
 const FIT_TXT = { in: '예산 안', near: '조금 넘음', out: '멀어요' };
 const sampleBanner = IS_SAMPLE ? '<p class="sample">예시 데이터예요. 실제 시세가 아니에요.</p>'
-  : `<p class="source">출처: 국토교통부 아파트매매 실거래가 · ${AS_OF} 기준 · 최근 12개월 실거래 중간값 · 해제 거래 제외 · 10년 20건·최근 3년 5건 이상 거래된 단지</p>`;
+  : `<p class="source">출처: 국토교통부 아파트매매 실거래가 · ${AS_OF} 기준 · 최근 12개월 실거래 중간값 · 해제 거래 제외 · 거래가 적은 집은 따로 표시</p>`;
 const unit = IS_SAMPLE ? '예시 단지' : '단지';
 
 function budgetBar(budget, size, nav, compact = false) {
@@ -56,7 +57,7 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
   R.tiles.forEach(g => { const f = fit(g[key], budget); if (f !== 'none') counts[f]++; });
   const regionCx = COMPLEXES.filter(c => c.gu.startsWith(region + ':') && c.price[size] != null);
   const inCx = regionCx.filter(c => c.price[size] <= budget).length;
-  const cheapest = regionCx.reduce((a, c) => (c.price[size] < a.price[size] ? c : a));
+  const cheapest = regionCx.filter(c => !c.few).reduce((a, c) => (c.price[size] < a.price[size] ? c : a));
   const head = counts.in > 0
     ? `<b>${counts.in}</b>개 ${region === 'gyeonggi' ? '시' : region === 'incheon' ? '생활권' : '구'}에서 대표 ${size}㎡가 예산 안 · ${unit} ${inCx.toLocaleString()}곳`
     : inCx > 0
@@ -66,6 +67,7 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
   root.innerHTML = `
     <section class="screen explore">
       <div class="page-head h-row"><div><h1>내집맵</h1><p>내 돈으로 갈 수 있는 ${R.label}</p></div><button class="circle-button cartb" data-cart aria-label="장바구니"><svg><use href="#i-cart"/></svg>${nav.cartN ? `<i>${nav.cartN}</i>` : ''}</button></div>
+      <div class="h-ctl mapq"><input type="search" data-mq autocomplete="off" placeholder="아파트 이름으로 찾기" aria-label="아파트 이름으로 찾기"></div><div data-mhits></div>
       <div class="seg rtabs">${Object.entries(REGIONS).map(([k, r]) => `<button class="${k === region ? 'on' : ''}" data-region="${k}">${r.label}</button>`).join('')}</div>
       <div class="rm" data-map></div>
       <div class="legend"><span class="in">예산 안</span><span class="near">10% 이내 초과</span><span class="out">멀어요</span></div>
@@ -81,12 +83,15 @@ export function renderMap(root, { budget, size, region = 'seoul' }, nav) {
   root.querySelectorAll('[data-region]').forEach(b => (b.onclick = () => nav.setRegion(b.dataset.region)));
   root.querySelector('[data-all]').onclick = () => nav.openGu(`${region}:*`);
   root.querySelector('[data-cart]').onclick = () => nav.openCart();
+  const mq = root.querySelector('[data-mq]'), mh = root.querySelector('[data-mhits]');
+  mq.oninput = () => { const l = findHomes(mq.value, 10); mh.innerHTML = !mq.value.trim() ? '' : `<div class="card">${l.map(c => { const s = c.price[size] != null ? size : size === 59 ? 84 : 59; return `<div class="h-list-row cand" data-mc="${esc(c.id)}" data-s="${s}" role="button" tabindex="0"><div class="details"><strong>${esc(c.name)}</strong><small>${esc(c.guName)}${c.dong ? ' ' + esc(c.dong) : ''} · ${c.year}년 · ${s}㎡</small></div><div class="price">${won(c.price[s])}</div></div>`; }).join('') || '<p class="note">찾는 집이 없어요. 최근 거래가 없거나 크기가 많이 다르면 목록에 없을 수 있어요.</p>'}</div>`;
+    mh.querySelectorAll('[data-mc]').forEach(b => (b.onclick = () => nav.openComplexAt(b.dataset.mc, +b.dataset.s))); };
 }
 
 // 작은 추세선
 function spark(raw, budget) {
-  const hist = filled(raw);
-  if (!hist) return '<span></span>';
+  const hist = filled(raw)?.slice(since(raw));
+  if (!hist || hist.length < 2) return '<span></span>';
   const W = 84, H = 28, max = Math.max(...hist, budget), min = Math.min(...hist) * 0.9;
   const y = v => H - ((v - min) / (max - min)) * H;
   const pts = hist.map((v, i) => `${(i / (hist.length - 1)) * W},${y(v).toFixed(1)}`).join(' ');
@@ -102,11 +107,12 @@ export function metrics(c, size) {
   const k = c.id + ':' + size;
   if (_m.has(k)) return _m.get(k);
   const h = filled(c.hist[size]), raw = c.hist[size] || [], now = c.price[size];
-  let r = { drop: null, back: false, g5: null, g10: null };
+  let r = { peak: null, drop: null, back: false, g5: null, g10: null };
   if (h && now != null) {
-    const peak = Math.max(...h.slice(2, 6)), pI = 2 + h.slice(2, 6).indexOf(peak);
-    const low = Math.min(...h.slice(pI + 1, 8));
-    r = { drop: (low - peak) / peak, back: now >= peak,
+    const s0 = Math.max(2, since(raw)), old = s0 < 6; // 2019~22년에 있던 집만 고점을 따져요
+    const peak = old ? Math.max(...h.slice(s0, 6)) : null, pI = old ? s0 + h.slice(s0, 6).indexOf(peak) : 0;
+    const low = old ? Math.min(...h.slice(pI + 1, 8)) : null;
+    r = { peak, drop: old ? (low - peak) / peak : null, back: old && now >= peak,
       g5: raw[4] != null ? (now - raw[4]) / raw[4] : null, g10: raw[0] != null ? (now - raw[0]) / raw[0] : null };
   }
   _m.set(k, r); return r;
@@ -157,7 +163,7 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
     const extra = note ? (v => (v == null ? '' : ` · <i class="${v >= 0 ? 'up' : 'dn'}">${sort === 'firm' ? '최대 ' : '5년 '}${pct(v, 0)}</i>`))(note(c, size)) : '';
     return `<div class="cx ${f}" data-id="${c.id}" role="button" tabindex="0">
       <div class="cx-main"><b><em class="rank">${i + 1}</em>${esc(c.name)}</b>
-        <small>${all ? esc(c.guName) + ' · ' : ''}${c.dong ? esc(c.dong) + ' · ' : ''}${c.year}년 · 3년 ${c.t3 ?? '-'}건${extra}</small></div>
+        <small>${all ? esc(c.guName) + ' · ' : ''}${c.dong ? esc(c.dong) + ' · ' : ''}${c.year}년 · 3년 ${c.t3 ?? '-'}건${c.few ? ' · 거래 적음' : ''}${extra}</small></div>
       ${spark(c.hist[size], budget)}
       <div class="cx-price"><b>${won(p)}</b><em>${f === 'in' ? `${won(-diff)} 남음` : `${won(diff)} 넘음`}</em></div>
       <button class="add ${has ? 'on' : ''}" data-add="${c.id}" aria-label="장바구니">${has ? '✓' : '<svg><use href="#i-cart"/></svg>'}</button>
@@ -184,8 +190,9 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
   const again = name => { dongSel = name ? { gu, name } : null; renderGu(root, { budget, size, gu, filters, sort, inCart }, nav); };
   if (!all) {
     const by = {}; inGu.forEach(c => (by[dongOf(c)] ??= []).push(c.price[size]));
+    const solid = {}; inGu.forEach(c => { if (!c.few) (solid[dongOf(c)] ??= []).push(c.price[size]); });
     realMap(root.querySelector('[data-map]'), { areas: areasFor(size === 59 ? 'p59' : 'p84', budget), focus: gu, sel: dn, viewKey: gu + size,
-      dongs: Object.fromEntries(Object.entries(by).map(([n, a]) => { const m = median(a); return [n, { cls: fit(m, budget), val: won(m), n: a.length }]; })),
+      dongs: Object.fromEntries(Object.entries(by).map(([n, a]) => { const m = median(solid[n] || a); return [n, { cls: fit(m, budget), val: won(m), n: a.length }]; })),
       onDong: n => again(n === dn ? null : n), onArea: k => nav.openGu(k) });
   }
   const off = root.querySelector('[data-dongoff]'); if (off) off.onclick = () => again(null);
@@ -199,13 +206,15 @@ export function renderGu(root, { budget, size, gu, filters, sort = 'asc', inCart
 
 // 큰 가격 차트: 고점·저점·예산선
 function bigChart(raw, budget) {
-  const hist = filled(raw);
+  const s0 = since(raw), hist = filled(raw).slice(s0), years = YEARS.slice(s0);
+  if (hist.length < 2) return '<p class="note">올해 처음 거래된 집이라 아직 그릴 흐름이 없어요.</p>';
   const W = 340, H = 190, L = 8, R = 8, T = 22, B = 24;
   const max = Math.max(...hist, budget) * 1.05, min = Math.min(...hist, budget) * 0.85;
   const x = i => L + (i / (hist.length - 1)) * (W - L - R);
   const y = v => T + (1 - (v - min) / (max - min)) * (H - T - B);
-  const peakI = 2 + hist.slice(2, 6).indexOf(Math.max(...hist.slice(2, 6)));       // 2019~2022 고점
-  const lowI = peakI + 1 + hist.slice(peakI + 1, 8).indexOf(Math.min(...hist.slice(peakI + 1, 8))); // 그 뒤 2024년까지 저점
+  const a0 = Math.max(0, 2 - s0), a1 = 6 - s0, a2 = 8 - s0, old = a1 > a0; // 2019~2022 고점, 그 뒤 2024년까지 저점
+  const peakI = old ? a0 + hist.slice(a0, a1).indexOf(Math.max(...hist.slice(a0, a1))) : 0;
+  const lowI = old ? peakI + 1 + hist.slice(peakI + 1, a2).indexOf(Math.min(...hist.slice(peakI + 1, a2))) : 0;
   const pts = hist.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   const area = `${x(0)},${H - B} ${pts} ${x(hist.length - 1)},${H - B}`;
   const dot = (i, cls, label, up) => `<circle cx="${x(i)}" cy="${y(hist[i])}" r="4.5" class="${cls}"/>
@@ -215,11 +224,10 @@ function bigChart(raw, budget) {
     <line x1="${L}" x2="${W - R}" y1="${y(budget)}" y2="${y(budget)}" class="bl"/>
     <text x="${W - R}" y="${y(budget) - 6}" text-anchor="end" class="lbl budget">내 예산 ${won(budget)}</text>
     <polyline points="${pts}" class="line"/>
-    ${dot(peakI, 'peak', `고점 ${won(hist[peakI])}`, true)}
-    ${dot(lowI, 'low', `저점 ${won(hist[lowI])}`, false)}
+    ${old ? dot(peakI, 'peak', `고점 ${won(hist[peakI])}`, true) + dot(lowI, 'low', `저점 ${won(hist[lowI])}`, false) : ''}
     ${dot(hist.length - 1, 'now', '', true)}
-    <text x="${L}" y="${H - 6}" class="axis">${YEARS[0]}</text>
-    <text x="${W - R}" y="${H - 6}" class="axis" text-anchor="end">${YEARS[YEARS.length - 1]}</text>
+    <text x="${L}" y="${H - 6}" class="axis">${years[0]}</text>
+    <text x="${W - R}" y="${H - 6}" class="axis" text-anchor="end">${years.at(-1)}</text>
   </svg>`;
 }
 
@@ -239,15 +247,15 @@ export function renderComplex(root, { budget, size, complex: c, gap, inCart }, n
     <section class="screen explore">
       <p class="crumb"><button class="link" data-act="gu">← ${esc(c.guName)}</button></p>
       <h2>${esc(c.name)}</h2>
-      <p class="lead">${size}㎡ · ${c.dong ? esc(c.dong) + ' · ' : ''}${c.year}년 준공 · 최근 3년 거래 ${c.t3 ?? '-'}건</p>
+      <p class="lead">${size}㎡ · ${c.dong ? esc(c.dong) + ' · ' : ''}${c.year}년 준공 · 최근 3년 거래 ${c.t3 ?? '-'}건</p>${c.few ? `<p class="few">${fewNote(c)}</p>` : ''}
       <div class="hero ${gap >= 0 ? 'good' : 'bad'} compact">
         <p class="hero-k">이 집 사면</p><p class="hero-n sm">${verdict}</p>
         <p class="hero-s">시세 ${won(now)} (최근 실거래 중간값) · 내 돈·대출 조건 그대로 계산</p></div>
-      <div class="card"><h3>10년 가격 흐름</h3>${bigChart(hist, budget)}</div>
+      <div class="card"><h3>${since(c.hist[size]) ? `${YEARS[since(c.hist[size])]}년부터의 가격 흐름` : '10년 가격 흐름'}</h3>${bigChart(c.hist[size], budget)}</div>
       <div class="card"><h3>가격 체력</h3>
         <div class="stats">
-          <div><span>고점→저점 하락</span><b class="b">${pct(drop, 0)}</b></div>
-          <div><span>전고점 회복</span><b class="${back ? 'g' : 'b'}">${back ? '회복' : '아직'}</b></div>
+          <div><span>고점→저점 하락</span><b class="b">${drop == null ? '—' : pct(drop, 0)}</b></div>
+          <div><span>전고점 회복</span><b class="${back ? 'g' : 'b'}">${drop == null ? '—' : back ? '회복' : '아직'}</b></div>
           <div><span>5년 상승률</span><b>${fiveY == null ? '—' : pct(fiveY, 0)}</b></div>
           <div><span>10년 상승률</span><b>${tenY == null ? '—' : pct(tenY, 0)}</b></div>
         </div>

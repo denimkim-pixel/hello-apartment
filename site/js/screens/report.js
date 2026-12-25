@@ -1,4 +1,5 @@
 // 📝 임장 보고서 — 단지를 고르면 시세는 자동, 현장 평가는 눌러서, 다 쓰면 글로 공유
+import { findHomes } from '../search.js';
 import { COMPLEXES, REGIONS, AS_OF, tileByKey } from '../data/homes.js';
 import { metrics } from './explore.js';
 import { won, wonw, pct, esc } from '../format.js';
@@ -82,7 +83,7 @@ export function renderReport(root, { st, reports, saved = [], size, parts }, nav
     const q = root.querySelector('#rq'), hits = root.querySelector('[data-hits]');
     const bind = () => $('[data-pick]').forEach(b => (b.onclick = () => nav.addReport(newReport(COMPLEXES.find(c => c.id === b.dataset.pick), size))));
     const run = () => { const w = q.value.trim().split(/\s+/).filter(Boolean); if (!w.length) { hits.innerHTML = ''; return; }
-      const l = COMPLEXES.filter(c => { const s = `${labelOf(c)} ${c.name}`; return w.every(x => s.includes(x)); }).sort((a, b) => (b.t3 || 0) - (a.t3 || 0)).slice(0, 12);
+      const l = findHomes(q.value);
       hits.innerHTML = `${l.map(row).join('') || '<p class="note">거래가 적은 단지는 목록에 없을 수 있어요.</p>'}<button class="h-btn sub" data-own style="margin-top:12px">'${esc(q.value.trim())}' 이름으로 직접 쓰기</button>`;
       hits.querySelector('[data-own]').onclick = () => nav.addReport({ ...newReport(null, size), name: q.value.trim().slice(0, 40) }); bind(); };
     q.oninput = run; run(); bind();

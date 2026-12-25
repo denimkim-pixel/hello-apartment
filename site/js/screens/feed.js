@@ -1,5 +1,5 @@
 // 피드 — 한 화면에 하나씩, 위로 넘기며 보는 화면. 집 숫자는 모두 실거래 자료에서 계산하고, 뉴스는 data/news.json(직접 쓴 요약 + 원문 링크)에서 읽어요.
-import { COMPLEXES, REGIONS, tileByKey, filled, AS_OF } from '../data/homes.js';
+import { COMPLEXES, REGIONS, tileByKey, filled, since, YEARS, AS_OF } from '../data/homes.js';
 import { metrics } from './explore.js';
 import { loadMap, loadDong } from '../realmap.js';
 import { mascot } from '../mascot.js';
@@ -21,10 +21,10 @@ const rankMap = {};
 function rank(c) { const k = c.gu; if (!rankMap[k]) { rankMap[k] = {}; COMPLEXES.filter(x => x.gu === k).sort((a, b) => (b.t3 || 0) - (a.t3 || 0)).forEach((x, i) => (rankMap[k][x.id] = i + 1)); } return rankMap[k][c.id]; }
 /** 집마다 가장 눈에 띄는 사실 하나 */
 export function hook(c, s) {
-  const p = c.price[s], m = metrics(c, s), h = filled(c.hist[s]), peak = Math.max(...h.slice(2, 6)), t = tileByKey(c.gu), mid = t && t[s === 59 ? 'p59' : 'p84'], age = 2026 - c.year, o = [];
+  const p = c.price[s], m = metrics(c, s), peak = m.peak, t = tileByKey(c.gu), mid = t && t[s === 59 ? 'p59' : 'p84'], age = 2026 - c.year, o = [];
   if (c.year && age <= 5) o.push(age < 1 ? '올해 지은 새 아파트예요' : `지은 지 ${age}년 된 새 아파트예요`);
   if (rank(c) <= 3) o.push(`${c.guName}에서 거래가 ${['가장', '두 번째로', '세 번째로'][rank(c) - 1]} 많았어요`);
-  if (p / peak - 1 <= -.1) o.push(`2019~2022년 고점보다 ${P(p / peak - 1)} 낮아요`);
+  if (peak && p / peak - 1 <= -.1) o.push(`2019~2022년 고점보다 ${P(p / peak - 1)} 낮아요`);
   if (m.back && m.drop != null && m.drop <= -.15) o.push(`${P(m.drop)} 내렸다가 고점을 되찾았어요`);
   if (m.g5 != null && m.g5 >= .3) o.push(`5년 사이 ${P(m.g5)} 올랐어요`);
   if (m.g5 != null && m.g5 <= -.03) o.push(`5년 전보다 ${P(m.g5)} 낮아요`);
@@ -76,8 +76,8 @@ const ic = n => `<svg><use href="#i-${n}"/></svg>`;
 async function mapArt(c) { const [r, g] = c.gu.split(':'); const [M, D] = await Promise.all([loadMap(), loadDong(r)]); const G = M?.gu[c.gu], L = D?.[g]; if (!G || !L) return '';
   const dn = (c.dong || '').split(' ')[0], d = L.find(x => x[0] === dn), [x0, y0, x1, y1] = G.slice(3), w = x1 - x0, h = y1 - y0, R = Math.max(w, h);
   return `<svg class="fd-map" viewBox="${x0 - w * .06} ${y0 - h * .06} ${w * 1.12} ${h * 1.12}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${L.map(x => `<path d="${x[1]}" class="${x === d ? 'me' : ''}"/>`).join('')}${d ? `<circle class="pulse" cx="${d[2]}" cy="${d[3]}" r="${R * .03}"/><circle class="pin" cx="${d[2]}" cy="${d[3]}" r="${R * .016}"/>` : ''}</svg>`; }
-function chart(c, s) { const h = filled(c.hist[s]), mx = Math.max(...h), mn = Math.min(...h) * .92, pt = h.map((v, i) => [8 + i * 324 / (h.length - 1), 74 - (v - mn) / (mx - mn || 1) * 60]), e = pt.at(-1);
-  return `<svg class="fd-ch" viewBox="0 0 340 96" role="img" aria-label="10년 시세 흐름"><path class="ar" d="M8 80L${pt.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L')}L332 80Z"/><path class="ln" pathLength="1" d="M${pt.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L')}"/><circle cx="${e[0]}" cy="${e[1].toFixed(1)}" r="5"/><text x="8" y="94">2017 · ${won(h[0])}</text><text x="332" y="94" text-anchor="end">2026</text></svg>`; }
+function chart(c, s) { const s0 = since(c.hist[s]), h = filled(c.hist[s]).slice(s0); if (h.length < 2) return ''; const mx = Math.max(...h), mn = Math.min(...h) * .92, pt = h.map((v, i) => [8 + i * 324 / (h.length - 1), 74 - (v - mn) / (mx - mn || 1) * 60]), e = pt.at(-1);
+  return `<svg class="fd-ch" viewBox="0 0 340 96" role="img" aria-label="10년 시세 흐름"><path class="ar" d="M8 80L${pt.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L')}L332 80Z"/><path class="ln" pathLength="1" d="M${pt.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L')}"/><circle cx="${e[0]}" cy="${e[1].toFixed(1)}" r="5"/><text x="8" y="94">${YEARS[s0]} · ${won(h[0])}</text><text x="332" y="94" text-anchor="end">2026</text></svg>`; }
 function count(el, v) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t0 = performance.now(), f = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / 520), e = 1 - (1 - k) ** 3; el.textContent = won(k < 1 ? Math.round(v * (.7 + .3 * e) / 1e6) * 1e6 : v); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
 function mark(b, isSaved) { b.querySelectorAll('[data-save]').forEach(q => { const on = isSaved(q.dataset.save); q.classList.toggle('on', on); q.setAttribute('aria-pressed', on); q.lastElementChild.textContent = on ? '담음' : '담기'; }); }
